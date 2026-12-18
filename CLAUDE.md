@@ -29,3 +29,13 @@ Statisk PWA uden byggetrin (ren HTML/CSS/JS, ingen server). Hostes på GitHub Pa
 4. Pakning til App Store / Google Play (Capacitor). Kræver udviklerkonti.
 5. Flere kuraterede steder, billeder, ugentlig auto-opdatering af data.
 6. Test på Pixel (GPS, offline, installation) og ret fejl.
+
+## Offline-kort og opdatering (lært på Pixel, dec. 2026)
+- **Hæv altid `VERSION` i `sw.js`** ved ændringer. `install` henter filerne med `cache:'reload'`, ellers kan GitHub Pages' 10 minutters cache give gammel kode i den nye mappe. Dette er den mest sandsynlige årsag til, at et tomt kort på telefonen "forsvandt" i `rm-v5` (ikke bekræftet).
+- Det hentede kort gemmes i IndexedDB (`rm-db`, store `blobs`) som 2 MB-stykker `tiles2-<by>-<n>` + `tiles2-<by>-meta` (skrives sidst, så en halv hentning aldrig ser færdig ud). `ChunkSource` i `js/app.js` giver pmtiles de rigtige byte-områder. `checkTiles()` læser kortets hoved og en flise midt i byen, før kopien bruges.
+- Kopien erklæres først klar efter kontrol af størrelse (Range-svar, ikke den pakkede `content-length`) og prøveopslag. Fejler noget, bruges kortet fra nettet, og `rm-dlerr` (localStorage) viser årsagen i fanen Tur. `dropLocal()` er nødbremsen (tomt kort, kortet bliver ikke klar, 3 flisefejl) og husker valget i `rm-nolocal`.
+- `idb()` genbruger én forbindelse. Åbn ikke en ny pr. læsning.
+- **Fejlfinding på telefonen:** fanen Tur → "Kortdiagnose" viser appversion (`APPV` i `app.js`, skal matche `VERSION` i `sw.js`), kortets tilstand (local/remote), antal tegnede kortlag, læsninger/fejl i den lokale kopi og grafikkort. Tjek versionen først.
+- Kortets udseende kan sættes til Automatisk/Lys/Mørk i Tur. Hvis det mørke kort ikke tegner noget, skifter appen én gang til lyst.
+- Hold `APPV` i `js/app.js` og `VERSION` i `sw.js` ens, når du hæver versionen.
+- Windows: kør `tools/get-map.mjs` fra PowerShell, ikke Git Bash (Git Bashs `tar` fejler på `C:`-stier).
