@@ -1,0 +1,469 @@
+[
+ {
+  "id": "liberty",
+  "name": "Frihedsgudinden",
+  "nu": [
+   40.703,
+   -74.0165
+  ],
+  "osm": [
+   40.6892532,
+   -74.0445482
+  ],
+  "afstand_km": 2.82
+ },
+ {
+  "id": "sif",
+  "name": "Staten Island Færgen",
+  "nu": [
+   40.7011,
+   -74.0132
+  ],
+  "osm": null,
+  "afstand_km": null
+ },
+ {
+  "id": "ritram",
+  "name": "Roosevelt Island Tram",
+  "nu": [
+   40.7613,
+   -73.964
+  ],
+  "osm": null,
+  "afstand_km": null
+ },
+ {
+  "id": "central",
+  "name": "Central Park",
+  "nu": [
+   40.7765,
+   -73.9712
+  ],
+  "osm": [
+   40.7827725,
+   -73.9653627
+  ],
+  "afstand_km": 0.85
+ },
+ {
+  "id": "bryant",
+  "name": "Bryant Park Winter Village",
+  "nu": [
+   40.7536,
+   -73.9832
+  ],
+  "osm": null,
+  "afstand_km": null
+ },
+ {
+  "id": "intrepid",
+  "name": "Intrepid Sea, Air",
+  "nu": [
+   40.7645,
+   -73.9996
+  ],
+  "osm": null,
+  "afstand_km": null
+ },
+ {
+  "id": "frick",
+  "name": "The Frick Collection",
+  "nu": [
+   40.7711,
+   -73.9677
+  ],
+  "osm": null,
+  "afstand_km": null
+ },
+ {
+  "id": "broadway",
+  "name": "Broadway-show",
+  "nu": [
+   40.759,
+   -73.987
+  ],
+  "osm": [
+   40.764444,
+   -73.9857473
+  ],
+  "afstand_km": 0.61
+ },
+ {
+  "id": "jazz",
+  "name": "Jazzklub i Greenwich Village",
+  "nu": [
+   40.736,
+   -74.0016
+  ],
+  "osm": null,
+  "afstand_km": null
+ },
+ {
+  "id": "rooftop",
+  "name": "Rooftop-bar med udsigt",
+  "nu": [
+   40.744,
+   -73.9885
+  ],
+  "osm": null,
+  "afstand_km": null
+ },
+ {
+  "id": "fifth",
+  "name": "Fifth Avenue",
+  "nu": [
+   40.7627,
+   -73.9755
+  ],
+  "osm": [
+   40.8021613,
+   -73.9453686
+  ],
+  "afstand_km": 5.07
+ },
+ {
+  "id": "tacos",
+  "name": "Los Tacos No. 1",
+  "nu": [
+   40.7425,
+   -74.006
+  ],
+  "osm": [
+   40.7574218,
+   -73.9878145
+  ],
+  "afstand_km": 2.26
+ },
+ {
+  "id": "shake",
+  "name": "Shake Shack",
+  "nu": [
+   40.7417,
+   -73.988
+  ],
+  "osm": [
+   40.7494619,
+   -73.9756547
+  ],
+  "afstand_km": 1.35
+ },
+ {
+  "id": "grimaldi",
+  "name": "Grimaldi's Pizza",
+  "nu": [
+   40.7026,
+   -73.9933
+  ],
+  "osm": [
+   40.741183,
+   -73.9937782
+  ],
+  "afstand_km": 4.29
+ },
+ {
+  "id": "halal",
+  "name": "The Halal Guys",
+  "nu": [
+   40.7617,
+   -73.9792
+  ],
+  "osm": [
+   40.7322882,
+   -73.9844226
+  ],
+  "afstand_km": 3.3
+ },
+ {
+  "id": "clinton",
+  "name": "Clinton St. Baking Co.",
+  "nu": [
+   40.7213,
+   -73.9843
+  ],
+  "osm": null,
+  "afstand_km": null
+ },
+ {
+  "id": "timeout",
+  "name": "Time Out Market",
+  "nu": [
+   40.7032,
+   -73.9894
+  ],
+  "osm": [
+   40.73367,
+   -73.9885635
+  ],
+  "afstand_km": 3.39
+ },
+ {
+  "id": "un",
+  "name": "FN-hovedkvarteret",
+  "nu": [
+   40.7489,
+   -73.968
+  ],
+  "osm": null,
+  "afstand_km": null
+ },
+ {
+  "id": "blueman",
+  "name": "Blue Man Group",
+  "nu": [
+   40.733,
+   -73.9917
+  ],
+  "osm": null,
+  "afstand_km": null
+ },
+ {
+  "id": "chelseagal",
+  "name": "Gallerierne i Chelsea",
+  "nu": [
+   40.747,
+   -74.004
+  ],
+  "osm": null,
+  "afstand_km": null
+ },
+ {
+  "id": "museumbroadway",
+  "name": "The Museum of Broadway",
+  "nu": [
+   40.7587,
+   -73.9867
+  ],
+  "osm": null,
+  "afstand_km": null
+ },
+ {
+  "id": "fedreserve",
+  "name": "Federal Reserve Bank guldkælder",
+  "nu": [
+   40.7083,
+   -74.0085
+  ],
+  "osm": null,
+  "afstand_km": null
+ },
+ {
+  "id": "riverside",
+  "name": "Riverside Park",
+  "nu": [
+   40.799,
+   -73.972
+  ],
+  "osm": [
+   40.8068797,
+   -73.9686596
+  ],
+  "afstand_km": 0.92
+ },
+ {
+  "id": "greenwood",
+  "name": "Green-Wood Cemetery",
+  "nu": [
+   40.658,
+   -73.994
+  ],
+  "osm": [
+   40.652203,
+   -73.9910769
+  ],
+  "afstand_km": 0.69
+ },
+ {
+  "id": "bushwick",
+  "name": "Bushwick Collective",
+  "nu": [
+   40.706,
+   -73.921
+  ],
+  "osm": null,
+  "afstand_km": null
+ },
+ {
+  "id": "coney",
+  "name": "Coney Island",
+  "nu": [
+   40.5749,
+   -73.9859
+  ],
+  "osm": [
+   40.5765081,
+   -73.9929419
+  ],
+  "afstand_km": 0.62
+ },
+ {
+  "id": "wollman",
+  "name": "Skøjteløb i Central Park",
+  "nu": [
+   40.7684,
+   -73.9744
+  ],
+  "osm": null,
+  "afstand_km": null
+ },
+ {
+  "id": "rockrink",
+  "name": "Skøjtebanen ved Rockefeller Center",
+  "nu": [
+   40.759,
+   -73.978
+  ],
+  "osm": null,
+  "afstand_km": null
+ },
+ {
+  "id": "alice",
+  "name": "Alice i Eventyrland-statuen",
+  "nu": [
+   40.7746,
+   -73.9663
+  ],
+  "osm": null,
+  "afstand_km": null
+ },
+ {
+  "id": "lego",
+  "name": "LEGO Store",
+  "nu": [
+   40.7583,
+   -73.9785
+  ],
+  "osm": null,
+  "afstand_km": null
+ },
+ {
+  "id": "hudsonshops",
+  "name": "Shops at Hudson Yards",
+  "nu": [
+   40.7537,
+   -74.002
+  ],
+  "osm": null,
+  "afstand_km": null
+ },
+ {
+  "id": "housingworks",
+  "name": "Housing Works Bookshop",
+  "nu": [
+   40.7248,
+   -73.998
+  ],
+  "osm": null,
+  "afstand_km": null
+ },
+ {
+  "id": "flea",
+  "name": "Artists",
+  "nu": [
+   40.7176,
+   -73.963
+  ],
+  "osm": [
+   40.7364827,
+   -74.0086542
+  ],
+  "afstand_km": 4.38
+ },
+ {
+  "id": "williamsburg",
+  "name": "Williamsburg",
+  "nu": [
+   40.7142,
+   -73.961
+  ],
+  "osm": [
+   40.714622,
+   -73.95345
+  ],
+  "afstand_km": 0.64
+ },
+ {
+  "id": "greenmarket",
+  "name": "Union Square Greenmarket",
+  "nu": [
+   40.7359,
+   -73.9911
+  ],
+  "osm": null,
+  "afstand_km": null
+ },
+ {
+  "id": "xian",
+  "name": "Xi'an Famous Foods",
+  "nu": [
+   40.7152,
+   -73.9985
+  ],
+  "osm": [
+   40.7173356,
+   -73.955215
+  ],
+  "afstand_km": 3.66
+ },
+ {
+  "id": "ippudo",
+  "name": "Ippudo NY",
+  "nu": [
+   40.7308,
+   -73.9908
+  ],
+  "osm": [
+   40.7564517,
+   -73.9804099
+  ],
+  "afstand_km": 2.98
+ },
+ {
+  "id": "zabars",
+  "name": "Zabar's",
+  "nu": [
+   40.7788,
+   -73.9803
+  ],
+  "osm": [
+   40.7849024,
+   -73.9796668
+  ],
+  "afstand_km": 0.68
+ },
+ {
+  "id": "redrooster",
+  "name": "Red Rooster Harlem",
+  "nu": [
+   40.804,
+   -73.9375
+  ],
+  "osm": [
+   40.8079659,
+   -73.9449105
+  ],
+  "afstand_km": 0.76
+ },
+ {
+  "id": "boomboom",
+  "name": "Rooftop-bar ved High Line",
+  "nu": [
+   40.7408,
+   -74.008
+  ],
+  "osm": null,
+  "afstand_km": null
+ },
+ {
+  "id": "hudsonriver",
+  "name": "Hudson River Park",
+  "nu": [
+   40.734,
+   -74.012
+  ],
+  "osm": [
+   40.7460945,
+   -74.0100131
+  ],
+  "afstand_km": 1.36
+ }
+]

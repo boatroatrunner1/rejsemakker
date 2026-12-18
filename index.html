@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rejsemakker – New York</title>
+<meta name="theme-color" content="#0f1d33">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/map.css">
+</head>
+<body data-tab="map">
+<header>
+ <div class="logo"><i>NY</i><b>Rejsemakker</b></div>
+ <div class="hr"><span class="chip" id="tripChip"></span><span class="chip" id="offChip"></span></div>
+</header>
+<div class="stage">
+ <div id="mapPane">
+  <div id="map"></div>
+  <div class="mapui" id="daybar"></div>
+  <div class="mapui" id="ctrls">
+   <button class="fab" data-a="zin" aria-label="Zoom ind">＋</button>
+   <button class="fab" data-a="zout" aria-label="Zoom ud">−</button>
+   <button class="fab" id="gpsBtn" data-a="gps" aria-label="Min position">🎯</button>
+   <button class="fab" data-a="tohotel" aria-label="Til hotel">🏨</button>
+   <button class="fab" id="heatBtn" data-a="heat" aria-label="Heatmap">🔥</button>
+   <button class="fab" data-a="near" aria-label="I nærheden nu">📍</button>
+  </div>
+  <div id="hint" style="display:none"></div>
+  <div id="peek"></div>
+ </div>
+ <div id="panel">
+  <section class="v" id="v-places"></section>
+  <section class="v" id="v-plan"></section>
+  <section class="v" id="v-trip"></section>
+ </div>
+</div>
+<nav>
+ <button data-a="tab" data-t="map" class="on"><span>🗺️</span>Kort</button>
+ <button data-a="tab" data-t="places"><span>⭐</span>Steder</button>
+ <button data-a="tab" data-t="plan"><span>🗓️</span>Plan</button>
+ <button data-a="tab" data-t="trip"><span>🧳</span>Tur</button>
+</nav>
+<div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
+<div class="toast" id="toast"></div>
+<script src="vendor/maplibre-gl.js"></script>
+<script src="vendor/pmtiles.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

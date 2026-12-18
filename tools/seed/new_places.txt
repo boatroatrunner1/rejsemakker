@@ -1,0 +1,99 @@
+nypl|sights|40.7532|-73.9822|8|0|45|in,a=cfvs,k=8-17|New York Public Library (hovedbygningen)|Smuk biblioteksbygning med løverne udenfor og den berømte læsesal. Gratis.|Kig ind i Rose Main Reading Room. Ligger ved Bryant Park.
+un|sights|40.7489|-73.9680|6|26|90|in,a=cvs,k=10-17|FN-hovedkvarteret (rundvisning)|Guidet tur i FN's bygninger med udsigt over East River.|Pas skal medbringes. Book tid online.
+strawberry|sights|40.7756|-73.9752|7|0|25|a=cfvs,k=8-17|Strawberry Fields & The Dakota|Mindested for John Lennon i Central Park og den berømte Dakota-bygning overfor.|Gå videre til Bethesda Terrace.
+plaza|sights|40.7646|-73.9744|6|0|25|a=cfvs,k=6-17|Grand Army Plaza & The Plaza Hotel|Pladsen ved Central Parks sydøstlige hjørne med det klassiske hotel.|Fifth Avenue starter lige her.
+lincoln|shows|40.7725|-73.9835|7|0|45|a=cvs,k=12-17|Lincoln Center|Kulturcenter med opera, ballet og orkester. Pladsen og springvandet kan ses gratis.|Tjek program for koncerter samme aften.
+carnegie|shows|40.7651|-73.9799|7|55|120|ev=1170,in,a=cvs,k=12-17|Carnegie Hall|Verdens måske mest berømte koncertsal.|Tjek program og priser online.
+radiocity|shows|40.7600|-73.9800|7|35|75|in,a=cfvs,k=6-17|Radio City Music Hall (rundvisning)|Art Deco-teater med guidet tur bag scenen.|Book online. Passer godt sammen med Rockefeller Center.
+msg|shows|40.7505|-73.9934|8|150|180|ev=1170,in,a=cfv,k=8-17|Madison Square Garden (Knicks / Rangers)|Basket med Knicks eller ishockey med Rangers i verdens mest kendte arena.|Køb billetter via officielle sider eller kendte videresalg. Tjek kampprogram for februar.
+barclays|shows|40.6827|-73.9754|6|80|180|ev=1170,in,a=cfv,k=8-17|Barclays Center (Brooklyn Nets)|NBA-kamp i Brooklyn.|Tjek kampprogram for februar.
+apollo|shows|40.8100|-73.9500|7|25|120|ev=1170,in,a=cvs,k=12-17|Apollo Theater (Harlem)|Legendarisk scene i Harlem med berømt amatøraften.|Tjek program. Kombinér med Harlem.
+birdland|night|40.7600|-73.9870|6|40|120|ev=1200,in,a=cvs|Birdland Jazz Club|Klassisk jazzklub tæt på Times Square.|Book bord.
+smalls|night|40.7340|-74.0020|6|25|120|g,ev=1230,in,a=cv|Smalls Jazz Club|Lille, intim jazzkælder i West Village.|Kom i god tid, pladserne er få.
+comedy|night|40.7303|-74.0005|8|25|120|ev=1200,in,a=cv|Comedy Cellar|Stand-up i en kælder i Greenwich Village. Mange kendte komikere er kommet forbi.|Reserver online. Mindsteforbrug gælder.
+blueman|shows|40.7330|-73.9917|7|80|110|ev=1170,in,a=cfv,k=6-17|Blue Man Group|Farverig og højlydt show, som også børn kan lide.|Sæt dig ikke helt forrest, hvis I ikke vil have stænk.
+brooklynmuseum|museums|40.6712|-73.9636|7|20|120|in,cl=1-2,a=cfvs,k=8-17|Brooklyn Museum|Stor kunstsamling, ligger ved Prospect Park.|Lukket mandag og tirsdag.
+nai|museums|40.7042|-74.0140|6|0|75|in,a=cfvs,k=6-17|National Museum of the American Indian|Gratis museum i den gamle toldbygning ved Battery Park.|Kombinér med Frihedsgudinden.
+mjh|museums|40.7058|-74.0188|6|18|90|in,a=cvs,k=12-17|Museum of Jewish Heritage|Museum og mindesmærke ved havnen.|Passer godt efter Battery Park.
+mcny|museums|40.7924|-73.9519|6|20|90|in,g,a=cfvs,k=8-17|Museum of the City of New York|Byens historie på Museum Mile.|Roligere end de store museer.
+cooperhewitt|museums|40.7843|-73.9575|6|22|90|in,g,a=cfvs,k=8-17|Cooper Hewitt (design)|Designmuseum i et palæ på Museum Mile.|Interaktiv pen, så man selv kan tegne på skærmene.
+neue|museums|40.7812|-73.9604|6|30|75|in,g,a=cvs|Neue Galerie|Tysk og østrigsk kunst, bl.a. Klimt, i et lille palæ.|Spis kage på Café Sabarsky.
+newmuseum|museums|40.7222|-73.9929|5|20|75|in,a=cv|New Museum|Moderne kunst på Lower East Side.|God at kombinere med Tenement Museum.
+moviingimage|museums|40.7566|-73.9232|6|20|120|in,a=cfv,k=8-17|Museum of the Moving Image (Queens)|Museum om film, tv og spil.|Ligger i Astoria, ca. 25 min fra Midtown.
+ps1|museums|40.7454|-73.9473|5|10|90|in,g,a=cv|MoMA PS1 (Queens)|Moderne kunst i en gammel skole.|Åbent torsdag til mandag (tjek).
+chelseagal|museums|40.7470|-74.0040|6|0|90|in,g,a=cv|Gallerierne i Chelsea|Hundredvis af gratis kunstgallerier mellem 20th og 26th Street.|Mange gallerier har lukket mandag og søndag.
+museumbroadway|museums|40.7587|-73.9867|5|40|75|in,a=cfv,k=8-17|The Museum of Broadway|Teaterhistorie med kostumer og scenografi, ved Times Square.|Passer fint før et show.
+icp|museums|40.7214|-73.9876|5|18|75|in,a=cv|International Center of Photography|Fotomuseum på Lower East Side.|Kombinér med Katz's og Tenement Museum.
+childmus|museums|40.7845|-73.9786|7|18|120|in,a=f,k=0-8|Children's Museum of Manhattan|Aktivitetsmuseum for de mindste.|Bedst til børn under 8 år.
+fedreserve|museums|40.7083|-74.0085|6|0|75|in,g,a=cvs,k=12-17|Federal Reserve Bank guldkælder (rundvisning)|Gratis rundvisning, hvor man ser guldkælderen. Kræver forhåndsbooking.|Medbring pas, og book flere uger før.
+fourfreedoms|parks|40.7507|-73.9602|5|0|45|g,a=cvs,k=8-17|Four Freedoms Park (Roosevelt Island)|Rolig park med udsigt mod FN og Midtown.|Tag Roosevelt Island Tram derud.
+domino|parks|40.7149|-73.9673|7|0|40|a=cfvs,k=4-17|Domino Park (Williamsburg)|Park ved den gamle sukkerfabrik med skylineudsigt.|Kombinér med Williamsburg.
+gantry|parks|40.7467|-73.9580|6|0|40|g,a=cfvs,k=6-17|Gantry Plaza State Park (Long Island City)|Gratis skylineudsigt fra Queens.|Tag metroen til Vernon Blvd.
+riverside|parks|40.7990|-73.9720|5|0|60|a=cfvs,k=4-17|Riverside Park|Lang park langs Hudson på Upper West Side.|Fin tur sammen med Natural History Museum.
+fortryon|parks|40.8585|-73.9327|5|0|60|g,a=cvs|Fort Tryon Park|Park med udsigt over Hudson, ved The Cloisters.|Tag A-toget til 190th Street.
+unionsq|parks|40.7359|-73.9911|6|0|30|a=cfvs,k=4-17|Union Square|Livlig plads med metrohub og gademusik.|Greenmarket (se Mad) er åbent bestemte dage.
+batteryp|parks|40.7033|-74.0170|6|0|40|a=cfvs,k=4-17|Battery Park|Park ved havnen, hvor færgen til Frihedsgudinden sejler fra.|Ligger tæt på Wall Street.
+trinity|sights|40.7081|-74.0123|5|0|20|a=cvs|Trinity Church|Historisk kirke ved Wall Street.|Kig ind for at se kirkegården bagved.
+prospect|parks|40.6602|-73.9690|7|0|90|a=cfvs,k=4-17|Prospect Park (Brooklyn)|Brooklyns store park, tegnet af samme arkitekter som Central Park.|Kombinér med Brooklyn Museum og Botanic Garden.
+bbg|parks|40.6694|-73.9625|6|15|75|a=cfvs,k=4-17|Brooklyn Botanic Garden|Botanisk have, med drivhuse der virker om vinteren.|Vinterpriserne er ofte lavere.
+nybg|parks|40.8623|-73.8801|6|28|120|a=cfvs,k=4-17|New York Botanical Garden (Bronx)|Stor botanisk have med drivhuset Enid A. Haupt.|Tog fra Grand Central tager ca. 20 min.
+janes|sights|40.7033|-73.9910|6|3|30|a=cfvs,k=3-12|Jane's Carousel (DUMBO)|Gammel karrusel i en glasbygning ved vandet.|Tjek åbningstider om vinteren.
+greenwood|sights|40.6580|-73.9940|5|0|90|g,a=cv|Green-Wood Cemetery (Brooklyn)|Smuk historisk kirkegård med udsigt til skylinen.|Rolig tur med god udsigt fra Battle Hill.
+bushwick|sights|40.7060|-73.9210|6|0|90|g,a=cv|Bushwick Collective (street art)|Gaderne i Bushwick er fyldt med muraler.|Kombinér med Brooklyn Brewery.
+flushing|food|40.7596|-73.8300|7|15|120|g,a=cv|Flushing Chinatown (Queens)|Nok byens mest autentiske Chinatown med madboder og dumplings.|Tag 7-toget fra Midtown (ca. 35 min).
+arthur|food|40.8546|-73.8878|6|20|90|g,a=cv|Arthur Avenue (Bronx)|Den "rigtige" Little Italy med bagerier, pasta og delikatesser.|Kombinér med Bronx Zoo.
+bronxzoo|fun|40.8506|-73.8770|9|40|240|a=cfvs,k=2-17|Bronx Zoo|Nordamerikas største bydyrepark.|Vælg fire dyrehuse og rejs tidligt. Mange udendyr er mindre aktive i kulde.
+cpzoo|fun|40.7678|-73.9718|7|20|75|a=cf,k=1-10|Central Park Zoo|Lille zoo midt i Central Park med havlevende pingviner og søløver.|Perfekt til små børn.
+nyaq|fun|40.5742|-73.9754|7|40|150|in,a=cf,k=3-14|New York Aquarium (Coney Island)|Akvarium med hajer, hvalrosser og pingviner.|Kombinér med Coney Island Boardwalk.
+coney|fun|40.5749|-73.9859|7|0|120|a=cfv,k=4-17|Coney Island (Luna Park & Boardwalk)|Forlystelsespark og strand. Mange forlystelser er lukket om vinteren, men promenaden er åben.|Tjek hvilke forlystelser der er åbne i februar.
+tussauds|fun|40.7567|-73.9886|6|45|90|in,a=cfv,k=5-17|Madame Tussauds|Voksfigurer af kendte personer, tæt på Times Square.|Køb billet online for rabat.
+ripleys|fun|40.7578|-73.9867|5|40|75|in,a=cf,k=6-17|Ripley's Believe It or Not!|Skæve udstillinger, nemt at tage med børn.|Tæt på Times Square.
+chelseapiers|fun|40.7468|-74.0087|5|35|90|in,a=cfv,k=6-17|Chelsea Piers (bowling, skøjter, minigolf)|Sportskompleks ved Hudson River med bowling, skøjtebane og mere.|God ved dårligt vejr.
+wollman|fun|40.7684|-73.9744|8|20|75|a=cfv,k=4-17|Skøjteløb i Central Park (Wollman Rink)|Skøjtebane med skylinen i baggrunden.|Åbent om vinteren, tjek åbningstider.
+rockrink|fun|40.7590|-73.9780|8|40|60|a=cfv,k=4-17|Skøjtebanen ved Rockefeller Center|Verdens mest kendte skøjtebane under juletræets plads.|Normalt åben til slutningen af februar. Book tid online.
+cpcarousel|fun|40.7691|-73.9753|6|3|20|a=cf,k=2-10|Central Park Carousel|Klassisk karrusel i Central Park.|Åbent i weekender om vinteren (tjek).
+alice|parks|40.7746|-73.9663|5|0|15|a=cf,k=2-10|Alice i Eventyrland-statuen|Statue som børn elsker at kravle på.|Ligger ved Conservatory Water.
+belvedere|views|40.7794|-73.9693|6|0|30|g,a=cfvs,k=6-17|Belvedere Castle (Central Park)|Lille slot i parken med udsigt over Turtle Pond.|Kombinér med Met Museum.
+mm|shop|40.7579|-73.9856|6|0|30|a=cfv,k=3-17|M&M's World|Fire etager med chokolade ved Times Square.|Gratis at gå ind.
+lego|shop|40.7583|-73.9785|6|0|30|a=cf,k=3-14|LEGO Store (Rockefeller Center)|Stor LEGO-butik med bygget skulptur.|Passer sammen med Rockefeller Center.
+fao|shop|40.7590|-73.9790|6|0|30|a=cf,k=2-12|FAO Schwarz|Den legendariske legetøjsbutik.|Kendt fra filmen "Big".
+macys|shop|40.7508|-73.9885|6|0|60|in,a=cfv,k=6-17|Macy's Herald Square|Verdens største stormagasin.|God ved regn eller kulde.
+hudsonshops|shop|40.7537|-74.0020|6|0|60|in,a=cfv|Shops at Hudson Yards|Indkøbscenter med flot arkitektur.|Kombinér med Edge.
+bh|shop|40.7527|-73.9970|5|0|45|in,a=v|B&H Photo|Kæmpe butik for elektronik og foto.|Elektronik er ofte billigere end i Danmark, men tjek garanti og strøm (110 V).
+housingworks|shop|40.7248|-73.9980|5|0|40|g,in,a=cv|Housing Works Bookshop|Hyggelig brugtbogsbutik med café i SoHo.|Overskuddet går til velgørenhed.
+essex|food|40.7183|-73.9876|6|12|45|g,in,a=cfv,k=4-17|Essex Market|Madhal på Lower East Side med lokale boder.|God til frokost nær Katz's.
+flea|shop|40.7176|-73.9630|5|0|60|g,a=cv|Artists & Fleas (Williamsburg)|Marked med kunsthåndværk og vintage.|Normalt weekender (tjek).
+williamsburg|shop|40.7142|-73.9610|6|0|90|a=cv|Williamsburg (vintage og caféer)|Hipsterkvarteret med vintagebutikker, caféer og street art.|Gå ad Bedford Avenue.
+juniors|food|40.7576|-73.9852|7|15|45|in,a=cfv,k=2-17|Junior's Restaurant & Cheesecake (Times Square)|Klassisk New York cheesecake.|Del en skive.
+magnolia|food|40.7358|-74.0037|7|6|20|a=cfv,k=2-17|Magnolia Bakery (West Village)|Kendt for bananbudding og cupcakes.|Der er ofte kø, men den går hurtigt.
+rubirosa|food|40.7226|-73.9957|7|30|60|a=cfv,k=4-17|Rubirosa (pizza & pasta)|Populær italiensk restaurant i Nolita.|Reserver bord.
+princest|food|40.7230|-73.9944|8|6|20|a=cfv,k=4-17|Prince Street Pizza|Kendt for firkantede pizzaskiver med pepperoni.|Kom uden for spidstid.
+lombardi|food|40.7216|-73.9956|7|20|60|a=cfv,k=3-17|Lombardi's Pizza|Byens ældste pizzeria (1905).|Reserver bord eller kom tidligt.
+balthazar|food|40.7227|-73.9985|7|60|75|in,a=cv|Balthazar|Fransk brasserie i SoHo.|Reserver en uge eller to forud.
+pastis|food|40.7392|-74.0069|6|50|75|in,a=cv|Pastis|Fransk bistro nær Whitney.|Reserver bord.
+greenmarket|food|40.7359|-73.9911|6|0|45|cl=0-2-4,a=cfv,k=4-17|Union Square Greenmarket|Bondemarked med fødevarer og varme drikke.|Åbent mandag, onsdag, fredag og lørdag.
+xian|food|40.7152|-73.9985|7|12|30|a=cv|Xi'an Famous Foods (Chinatown)|Håndtrukne nudler og stærk lammemad.|Bestil med mild stærk, hvis I ikke tåler chili.
+joeshanghai|food|40.7141|-73.9976|7|20|60|a=cfv,k=4-17|Joe's Shanghai|Kendt for suppedumplings.|Bid forsigtigt, suppen er meget varm.
+mamouns|food|40.7305|-74.0004|7|7|15|a=cfv,k=6-17|Mamoun's Falafel|Billig falafel i Greenwich Village siden 1971.|Spis den stående udenfor.
+johns|food|40.7318|-74.0033|7|20|60|a=cfv,k=3-17|John's of Bleecker Street (pizza)|Gammeldags kulpizza.|Kun hele pizzaer.
+ippudo|food|40.7308|-73.9908|7|20|60|in,a=cv,k=10-17|Ippudo NY (ramen)|Populær ramen nær Union Square.|Mange venter, brug deres app eller kom tidligt.
+veselka|food|40.7293|-73.9873|7|18|60|in,a=cfv,k=3-17|Veselka (ukrainsk)|Pierogi og borscht, åbent til sent.|Godt sted efter en tur i East Village.
+zabars|food|40.7788|-73.9803|6|15|45|in,a=cfvs,k=6-17|Zabar's (delikatessen)|Legendarisk fødevarebutik på Upper West Side.|Køb bagels og røget laks.
+ellens|food|40.7614|-73.9830|7|22|75|in,a=cf,k=3-14|Ellen's Stardust Diner|Diner, hvor tjenerne synger Broadway-numre.|Kom før en forestilling.
+keens|food|40.7506|-73.9873|6|75|90|in,a=cv|Keens Steakhouse|Klassisk steakhouse fra 1885.|Reserver bord.
+peterluger|food|40.7098|-73.9625|7|90|90|in,a=cv|Peter Luger Steak House (Brooklyn)|Legendarisk steakhouse i Williamsburg siden 1887.|Reserver langt forud og tag kontanter eller kort.
+juliana|food|40.7027|-73.9930|8|20|60|in,a=cfv,k=3-17|Juliana's Pizza (DUMBO)|Populær kulpizzeria ved Brooklyn Bridge.|Kom uden for spidstid.
+redrooster|food|40.8040|-73.9375|7|40|75|in,a=cv|Red Rooster Harlem|Soul food og moderne amerikansk i Harlem.|Reserver bord.
+sylvias|food|40.8089|-73.9445|6|25|75|in,a=cfv,k=3-17|Sylvia's Restaurant (Harlem)|Klassisk soul food, kendt for stegt kylling og gospelbrunch.|Gospelbrunch om søndagen, reserver.
+eleven|food|40.7416|-73.9872|6|350|150|in,a=cv|Eleven Madison Park|Fine dining på verdensklasse. Meget dyrt.|Reserver måneder forud.
+lebernardin|food|40.7616|-73.9819|6|200|120|in,a=cv|Le Bernardin|Fransk fiskerestaurant med tre Michelin-stjerner.|Reserver måneder forud.
+pdt|night|40.7272|-73.9833|6|18|75|g,ev=1230,in,a=cv|PDT (Please Don't Tell)|Skjult cocktailbar bag en telefonboks i en hotdogbutik.|Ring på telefonen for at komme ind.
+deathco|night|40.7267|-73.9854|6|18|75|ev=1230,in,a=cv|Death & Co|Kendt cocktailbar i East Village.|Kom tidligt for at få plads.
+mcsorleys|night|40.7287|-73.9890|7|6|60|g,in,a=cv|McSorley's Old Ale House|Pub fra 1854, hvor man får to øl ad gangen.|Kun kontanter, og der er trængsel efter kl. 18.
+deadrabbit|night|40.7032|-74.0111|6|18|75|in,a=cv|The Dead Rabbit|Irsk pub og cocktailbar nær Wall Street.|Kom før middag.
+boomboom|night|40.7408|-74.0080|5|22|75|ev=1230,in,a=cv|Rooftop-bar ved High Line (The Standard)|Bar med udsigt over Hudson. Udendørs dele kan være lukket om vinteren.|Tjek dress code og indendørs plads.
+reggio|night|40.7299|-74.0006|6|8|45|in,a=cvs|Caffè Reggio (Greenwich Village)|Kaffebar fra 1927 med renæssance-indretning.|Bestil en cappuccino.
+stumptown|night|40.7451|-73.9886|5|5|30|in,a=cv|Stumptown Coffee (Ace Hotel)|Kendt kaffebar i hotellets lobby.|Fin til en pause.
+brewery|night|40.7218|-73.9576|6|10|75|g,in,a=cv|Brooklyn Brewery|Mikrobryggeri med smagning i Williamsburg.|Tjek åbningstider.
+hudsonriver|parks|40.7340|-74.0120|6|0|60|a=cfvs,k=4-17|Hudson River Park (promenade)|Lang promenade langs Hudson, fra Battery til 59th Street.|Fin udsigt mod New Jersey og solnedgang.
+pier17|parks|40.7050|-74.0020|6|0|45|a=cfvs,k=4-17|South Street Seaport & Pier 17|Gammel havn med skibe, caféer og udsigt til Brooklyn Bridge.|Kombinér med Brooklyn Bridge.

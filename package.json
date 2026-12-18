@@ -1,0 +1,1 @@
+{"name":"rejsemakker","private":true,"version":"0.1.0","scripts":{"start":"npx serve -l 8080 .","kort":"node tools/get-map.mjs","koordinater":"node tools/geocode-places.mjs","flere-steder":"node tools/osm-places.mjs","data":"python tools/seed/build-data.py"}}
