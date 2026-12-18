@@ -18,7 +18,9 @@ let CITY={},P=[],PB={},map=null,mapMode='none',gps=null,gpsWatch=0,markers={},ho
 const sel={tab:'map',cat:'all',q:'',sort:'match',day:null,pid:null,heat:0,free:0,indoor:0,gem:0,open:0};
 /* ---------- gem ---------- */
 let saveT;function save(){S.ts=Date.now();clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('rm-state',JSON.stringify(S))}catch(e){}},300)}
-const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('rm-db',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('blobs');d.createObjectStore('tickets',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const APPV='rm-v5';
+let _db=null;
+const idb=()=>_db||(_db=new Promise((res,rej)=>{const r=indexedDB.open('rm-db',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('blobs');d.createObjectStore('tickets',{keyPath:'id'})};r.onsuccess=()=>{const d=r.result;d.onclose=()=>{_db=null};d.onversionchange=()=>{d.close();_db=null};res(d)};r.onerror=()=>{_db=null;rej(r.error)}}));
 const idbOp=async(store,mode,fn)=>{const d=await idb();return new Promise((res,rej)=>{const tx=d.transaction(store,mode),st=tx.objectStore(store),rq=fn(st);tx.oncomplete=()=>res(rq&&rq.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('Lageret afbrød (måske for lidt plads)'))})};
 const idbGet=(s,k)=>idbOp(s,'readonly',st=>st.get(k)),idbPut=(s,k,v)=>idbOp(s,'readwrite',st=>k==null?st.put(v):st.put(v,k)),idbDel=(s,k)=>idbOp(s,'readwrite',st=>st.delete(k)),idbAll=s=>idbOp(s,'readonly',st=>st.getAll());
 /* ---------- hjælpere ---------- */
@@ -57,7 +59,7 @@ const setDlErr=m=>{try{m?localStorage.setItem('rm-dlerr',m):localStorage.removeI
 const dlErrHtml=()=>{let m='';try{m=localStorage.getItem('rm-dlerr')||''}catch(e){}return m?`<div class="noteb">⚠️ ${esc(m)}</div>`:''};
 class ChunkSource{constructor(c,meta){this.c=c;this.m=meta;this.cache=new Map()}
  getKey(){return 'local-'+this.c}
- async chunk(i){let b=this.cache.get(i);if(!b){b=await idbGet('blobs',TK(this.c)+i);const want=Math.min(this.m.chunk,this.m.size-i*this.m.chunk);if(!(b instanceof ArrayBuffer)||b.byteLength!==want)throw new Error(t('Stykke')+' '+(i+1)+' '+t('mangler eller er forkert'));this.cache.set(i,b);if(this.cache.size>8)this.cache.delete(this.cache.keys().next().value)}return b}
+ chunk(i){const b=this.cache.get(i);if(b)return Promise.resolve(b);this.pend=this.pend||new Map();let p=this.pend.get(i);if(!p){p=(async()=>{try{DIAG.local.reads++;const x=await idbGet('blobs',TK(this.c)+i),want=Math.min(this.m.chunk,this.m.size-i*this.m.chunk);if(!(x instanceof ArrayBuffer)||x.byteLength!==want)throw new Error(t('Stykke')+' '+(i+1)+' '+t('mangler eller er forkert'));this.cache.set(i,x);if(this.cache.size>8)this.cache.delete(this.cache.keys().next().value);return x}catch(e){DIAG.local.errs++;DIAG.local.last=String(e&&e.message||e).slice(0,100);throw e}finally{this.pend.delete(i)}})();this.pend.set(i,p)}return p}
  async getBytes(off,len){const cs=this.m.chunk,end=Math.min(off+len,this.m.size),out=new Uint8Array(Math.max(0,end-off));for(let p=off;p<end;){const i=Math.floor(p/cs),b=await this.chunk(i),s=p-i*cs,n=Math.min(end-p,b.byteLength-s);out.set(new Uint8Array(b,s,n),p-off);p+=n}return{data:out.buffer}}}
 /* prøveopslag: kan vi læse kortets hoved og en rigtig flise midt i byen? */
 async function checkTiles(p){const h=await p.getHeader();if(!h||!(h.maxZoom>=10))throw new Error(t('kortets hoved kan ikke læses'));const z=Math.min(12,h.maxZoom),c=CITY.center,n=2**z,x=Math.floor((c[0]+180)/360*n),la=c[1]*Math.PI/180,y=Math.floor((1-Math.log(Math.tan(la)+1/Math.cos(la))/Math.PI)/2*n),r=await p.getZxy(z,x,y);if(!r||!r.data||!r.data.byteLength)throw new Error(t('kortfliser kan ikke læses'));return true}
@@ -104,14 +106,18 @@ async function tileSource(){if(!window.pmtiles)return null;if(!proto){proto=new 
 let forceLight=false;try{forceLight=sessionStorage.getItem('rm-forcelight')==='1'}catch(e){}
 const dark=()=>S.look==='dark'||(S.look!=='light'&&!forceLight&&matchMedia('(prefers-color-scheme: dark)').matches);
 /* Kortdiagnose: gemmer fejl, så de kan ses i fanen Tur */
-const DIAG={errs:[],drawn:null,tries:0,gl:'ukendt'};
+const DIAG={errs:[],drawn:null,tries:0,gl:'ukendt',tileErrs:0,local:{reads:0,errs:0,last:''}};
+/* den hentede kopi virker ikke: husk det, og brug kortet fra nettet i stedet */
+function dropLocal(reason){try{const mark=tileInfo&&tileInfo.meta?String(tileInfo.meta.ts):'legacy';if(localStorage.getItem('rm-nolocal')!==mark){localStorage.setItem('rm-nolocal',mark);setDlErr(t('Den hentede kopi virker ikke på denne telefon')+' ('+reason+'). '+t('Appen bruger kortet fra nettet. Slet kopien og hent den igen.'));location.reload();return true}}catch(e){}return false}
 try{const cv=document.createElement('canvas'),g=cv.getContext('webgl2')||cv.getContext('webgl');if(!g)DIAG.gl='ingen WebGL';else{const x=g.getExtension('WEBGL_debug_renderer_info');DIAG.gl=(x?g.getParameter(x.UNMASKED_RENDERER_WEBGL):'skjult')+' (maks '+g.getParameter(g.MAX_TEXTURE_SIZE)+')'}}catch(e){DIAG.gl='fejl'}
 function checkBlank(){if(!map||mapMode==='fallback')return;
+ /* kortet blev aldrig klar med den hentede kopi */
+ if(mapMode==='local'&&!mapReady){if(DIAG.tries++<2){setTimeout(checkBlank,5000);return}if(dropLocal(t('kortet blev aldrig klar')))return}
  if(!map.areTilesLoaded()&&DIAG.tries++<4){setTimeout(checkBlank,5000);return}
  let n=-1;try{const ls=['earth','water','landuse','roads_other','buildings'].filter(id=>map.getLayer(id));if(ls.length)n=map.queryRenderedFeatures({layers:ls}).length}catch(e){}
  DIAG.drawn=n;
  /* den hentede kopi gav et tomt kort: brug kortet fra nettet i stedet */
- if(n===0&&mapMode==='local'){try{const mark=tileInfo&&tileInfo.meta?String(tileInfo.meta.ts):'legacy';if(localStorage.getItem('rm-nolocal')!==mark){localStorage.setItem('rm-nolocal',mark);setDlErr(t('Den hentede kopi gav et tomt kort. Appen bruger kortet fra nettet. Slet kopien og hent den igen.'));location.reload();return}}catch(e){}}
+ if(n===0&&mapMode==='local'&&dropLocal(t('tomt kort')))return;
  if(n===0&&dark()&&!forceLight&&S.look!=='dark'){try{if(sessionStorage.getItem('rm-forcelight')!=='1'){sessionStorage.setItem('rm-forcelight','1');location.reload()}}catch(e){}}
  if(sel.tab==='trip')renderTrip()}
 async function buildStyle(){tileInfo=await tileSource();
@@ -127,8 +133,8 @@ async function initMap(){const style=await buildStyle();
   refreshMap();if(mapMode==='fallback')mapNote()});
  map.on('moveend',renderMarkers);
  map.on('click',e=>{if(placing){setHotelAt(e.lngLat.lat,e.lngLat.lng);return}if(sel.pid){sel.pid=null;refreshMap()}});
- map.on('error',e=>{try{const m=String((e&&e.error&&e.error.message)||(e&&e.message)||e).slice(0,140);if(DIAG.errs.length<6&&!DIAG.errs.includes(m))DIAG.errs.push(m)}catch(_){}});
- map.once('load',()=>setTimeout(checkBlank,5000));}
+ map.on('error',e=>{try{const m=String((e&&e.error&&e.error.message)||(e&&e.message)||e).slice(0,140);if(DIAG.errs.length<6&&!DIAG.errs.includes(m))DIAG.errs.push(m);if(mapMode==='local'&&e&&e.sourceId==='protomaps'&&++DIAG.tileErrs>=3)dropLocal(m)}catch(_){}});
+ setTimeout(checkBlank,7000);}
 function mapNote(){const h=$('#hint');h.style.display='block';h.innerHTML=t('Forenklet kort. Hent kortet i fanen Tur for fuldt kort.');setTimeout(()=>{if(!placing)h.style.display='none'},6000)}
 function dayItems(d){return(S.plan[d]&&S.plan[d].items||[]).map(i=>PB[i]).filter(Boolean)}
 function markerEl(p,idx){const c=CATS[p.c];let e=markers[p.id];const pri=S.prio[p.id]||0;
@@ -257,7 +263,7 @@ function renderTrip(){const el=$('#v-trip'),f=S.fl,dayOpt=Array.from({length:21}
  <label>${t('Transport')}</label><select data-f="mode"><option value="mix" ${S.mode==='mix'?'selected':''}>${t('Mix: gå og metro')}</option><option value="walk" ${S.mode==='walk'?'selected':''}>${t('Mest til fods')}</option><option value="metro" ${S.mode==='metro'?'selected':''}>${t('Metro')}</option><option value="taxi" ${S.mode==='taxi'?'selected':''}>Taxi / Uber</option></select></div>
  <div class="card"><b>${t('Vægte til Match')}</b>${sl('pop',t('Popularitet'))}${sl('price',t('Lav pris'))}${sl('dist',t('Tæt på mig / hotellet'))}${sl('gem',t('Skjulte perler'))}</div>
  <h3>${t('Kortets udseende')}</h3><div class="card"><select id="lookSel"><option value="auto" ${!S.look||S.look==='auto'?'selected':''}>${t('Automatisk (følger telefonen)')}</option><option value="light" ${S.look==='light'?'selected':''}>${t('Altid lyst kort')}</option><option value="dark" ${S.look==='dark'?'selected':''}>${t('Altid mørkt kort')}</option></select>
- <details style="margin-top:8px"><summary class="small">${t('Kortdiagnose')}</summary><p class="small mut" style="margin:6px 0 0;word-break:break-word">${t('Kort')}: ${mapMode} · ${t('udseende')}: ${dark()?t('mørkt'):t('lyst')}${forceLight?' ('+t('skiftet automatisk, fordi det mørke ikke tegnede')+')':''}<br>${t('Tegnede kortlag')}: ${DIAG.drawn===null?t('måles …'):DIAG.drawn}<br>${t('Grafikkort')}: ${esc(DIAG.gl)}<br>${t('Fejl')}: ${DIAG.errs.length?esc(DIAG.errs.join(' | ')):t('ingen')}</p></details></div>
+ <details style="margin-top:8px"><summary class="small">${t('Kortdiagnose')}</summary><p class="small mut" style="margin:6px 0 0;word-break:break-word">${t('Kort')}: ${mapMode} · ${t('udseende')}: ${dark()?t('mørkt'):t('lyst')}${forceLight?' ('+t('skiftet automatisk, fordi det mørke ikke tegnede')+')':''}<br>${t('Tegnede kortlag')}: ${DIAG.drawn===null?t('måles …'):DIAG.drawn}<br>${t('Appversion')}: ${APPV}<br>${t('Lokal kopi')}: ${DIAG.local.reads} ${t('læsninger')}, ${DIAG.local.errs} ${t('fejl')}${DIAG.local.last?' ('+esc(DIAG.local.last)+')':''}<br>${t('Grafikkort')}: ${esc(DIAG.gl)}<br>${t('Fejl')}: ${DIAG.errs.length?esc(DIAG.errs.join(' | ')):t('ingen')}</p></details></div>
  <h3>${t('Offline-kort')}</h3><div class="card">${dlErrHtml()}${off}<p class="small mut" id="stor" style="margin:8px 0 0"></p></div>
  <h3>${t('Billetter og bookinger (offline)')}</h3><div class="card"><div id="tks"></div><label>${t('Tilføj billede eller PDF')}</label><input type="file" id="tkFile" accept="image/*,application/pdf" multiple></div>
  <h3>${t('Værktøjer')}</h3><div class="card"><b>${t('Drikkepenge-regner')}</b><div class="grid3"><div><label>USD</label><input type="number" id="tipA" step="0.01" inputmode="decimal"></div><div><label>%</label><select id="tipP"><option>15</option><option>18</option><option selected>20</option><option>22</option><option>25</option></select></div><div><label>${t('Antal')}</label><input type="number" id="tipN" value="2" min="1"></div></div><div id="tipR" class="small" style="margin-top:8px"></div></div>
