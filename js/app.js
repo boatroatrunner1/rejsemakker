@@ -55,7 +55,17 @@ async function tileSource(){if(!window.pmtiles)return null;if(!proto){proto=new 
  try{const blob=await idbGet('blobs','tiles-'+S.city);if(blob){const p=new pmtiles.PMTiles(new pmtiles.FileSource(new File([blob],S.city+'.pmtiles')));proto.add(p);return{url:'pmtiles://'+p.source.getKey(),local:1,size:blob.size}}}catch(e){}
  if(navigator.onLine!==false){try{const u=new URL(CITY.pmtiles,BASE).href;const r=await fetch(u,{method:'HEAD'});if(r.ok&&!/text\/html/.test(r.headers.get('content-type')||''))return{url:'pmtiles://'+u,size:+r.headers.get('content-length')||0}}catch(e){}}
  return null}
-const dark=()=>matchMedia('(prefers-color-scheme: dark)').matches;
+let forceLight=false;try{forceLight=sessionStorage.getItem('rm-forcelight')==='1'}catch(e){}
+const dark=()=>S.look==='dark'||(S.look!=='light'&&!forceLight&&matchMedia('(prefers-color-scheme: dark)').matches);
+/* Kortdiagnose: gemmer fejl, så de kan ses i fanen Tur */
+const DIAG={errs:[],drawn:null,tries:0,gl:'ukendt'};
+try{const cv=document.createElement('canvas'),g=cv.getContext('webgl2')||cv.getContext('webgl');if(!g)DIAG.gl='ingen WebGL';else{const x=g.getExtension('WEBGL_debug_renderer_info');DIAG.gl=(x?g.getParameter(x.UNMASKED_RENDERER_WEBGL):'skjult')+' (maks '+g.getParameter(g.MAX_TEXTURE_SIZE)+')'}}catch(e){DIAG.gl='fejl'}
+function checkBlank(){if(!map||mapMode==='fallback')return;
+ if(!map.areTilesLoaded()&&DIAG.tries++<4){setTimeout(checkBlank,5000);return}
+ let n=-1;try{const ls=['earth','water','landuse','roads_other','buildings'].filter(id=>map.getLayer(id));if(ls.length)n=map.queryRenderedFeatures({layers:ls}).length}catch(e){}
+ DIAG.drawn=n;
+ if(n===0&&dark()&&!forceLight&&S.look!=='dark'){try{if(sessionStorage.getItem('rm-forcelight')!=='1'){sessionStorage.setItem('rm-forcelight','1');location.reload()}}catch(e){}}
+ if(sel.tab==='trip')renderTrip()}
 async function buildStyle(){tileInfo=await tileSource();
  if(tileInfo){mapMode=tileInfo.local?'local':'remote';let txt=await (await fetch('style/'+(dark()?'dark':'light')+'.json')).text();txt=txt.replace(/\{\{BASE\}\}/g,BASE).replace('"{{TILES}}"',JSON.stringify(tileInfo.url));return JSON.parse(txt)}
  mapMode='fallback';const d=dark(),c=d?{w:'#12253d',l:'#1c2536',m:'#222d40',p:'#24402f',s:'#33425c'}:{w:'#cfe2f1',l:'#efe9da',m:'#f8f4ea',p:'#cde6c3',s:'#d8d0bc'};
@@ -69,7 +79,8 @@ async function initMap(){const style=await buildStyle();
   refreshMap();if(mapMode==='fallback')mapNote()});
  map.on('moveend',renderMarkers);
  map.on('click',e=>{if(placing){setHotelAt(e.lngLat.lat,e.lngLat.lng);return}if(sel.pid){sel.pid=null;refreshMap()}});
- map.on('error',e=>{});}
+ map.on('error',e=>{try{const m=String((e&&e.error&&e.error.message)||(e&&e.message)||e).slice(0,140);if(DIAG.errs.length<6&&!DIAG.errs.includes(m))DIAG.errs.push(m)}catch(_){}});
+ map.once('load',()=>setTimeout(checkBlank,5000));}
 function mapNote(){const h=$('#hint');h.style.display='block';h.innerHTML=t('Forenklet kort. Hent kortet i fanen Tur for fuldt kort.');setTimeout(()=>{if(!placing)h.style.display='none'},6000)}
 function dayItems(d){return(S.plan[d]&&S.plan[d].items||[]).map(i=>PB[i]).filter(Boolean)}
 function markerEl(p,idx){const c=CATS[p.c];let e=markers[p.id];const pri=S.prio[p.id]||0;
@@ -197,6 +208,8 @@ function renderTrip(){const el=$('#v-trip'),f=S.fl,dayOpt=Array.from({length:21}
  <label>${t('Tempo')}</label><select data-f="tempo" data-n="1"><option value="1" ${S.tempo==1?'selected':''}>${t('Roligt (ca. 3 ting om dagen)')}</option><option value="2" ${S.tempo==2?'selected':''}>${t('Middel (ca. 5 ting om dagen)')}</option><option value="3" ${S.tempo==3?'selected':''}>${t('Højt (ca. 7 ting om dagen)')}</option></select>
  <label>${t('Transport')}</label><select data-f="mode"><option value="mix" ${S.mode==='mix'?'selected':''}>${t('Mix: gå og metro')}</option><option value="walk" ${S.mode==='walk'?'selected':''}>${t('Mest til fods')}</option><option value="metro" ${S.mode==='metro'?'selected':''}>${t('Metro')}</option><option value="taxi" ${S.mode==='taxi'?'selected':''}>Taxi / Uber</option></select></div>
  <div class="card"><b>${t('Vægte til Match')}</b>${sl('pop',t('Popularitet'))}${sl('price',t('Lav pris'))}${sl('dist',t('Tæt på mig / hotellet'))}${sl('gem',t('Skjulte perler'))}</div>
+ <h3>${t('Kortets udseende')}</h3><div class="card"><select id="lookSel"><option value="auto" ${!S.look||S.look==='auto'?'selected':''}>${t('Automatisk (følger telefonen)')}</option><option value="light" ${S.look==='light'?'selected':''}>${t('Altid lyst kort')}</option><option value="dark" ${S.look==='dark'?'selected':''}>${t('Altid mørkt kort')}</option></select>
+ <details style="margin-top:8px"><summary class="small">${t('Kortdiagnose')}</summary><p class="small mut" style="margin:6px 0 0;word-break:break-word">${t('Kort')}: ${mapMode} · ${t('udseende')}: ${dark()?t('mørkt'):t('lyst')}${forceLight?' ('+t('skiftet automatisk, fordi det mørke ikke tegnede')+')':''}<br>${t('Tegnede kortlag')}: ${DIAG.drawn===null?t('måles …'):DIAG.drawn}<br>${t('Grafikkort')}: ${esc(DIAG.gl)}<br>${t('Fejl')}: ${DIAG.errs.length?esc(DIAG.errs.join(' | ')):t('ingen')}</p></details></div>
  <h3>${t('Offline-kort')}</h3><div class="card">${off}</div>
  <h3>${t('Billetter og bookinger (offline)')}</h3><div class="card"><div id="tks"></div><label>${t('Tilføj billede eller PDF')}</label><input type="file" id="tkFile" accept="image/*,application/pdf" multiple></div>
  <h3>${t('Værktøjer')}</h3><div class="card"><b>${t('Drikkepenge-regner')}</b><div class="grid3"><div><label>USD</label><input type="number" id="tipA" step="0.01" inputmode="decimal"></div><div><label>%</label><select id="tipP"><option>15</option><option>18</option><option selected>20</option><option>22</option><option>25</option></select></div><div><label>${t('Antal')}</label><input type="number" id="tipN" value="2" min="1"></div></div><div id="tipR" class="small" style="margin-top:8px"></div></div>
@@ -206,6 +219,7 @@ function renderTrip(){const el=$('#v-trip'),f=S.fl,dayOpt=Array.from({length:21}
  <p class="small mut">${t('Kort: © OpenStreetMap-bidragsydere, Protomaps. Vejr: Open-Meteo. Kurs: Frankfurter/ECB.')}</p>`;
  el.querySelectorAll('[data-f]').forEach(i=>i.addEventListener('change',onField));
  el.querySelectorAll('[data-w]').forEach(i=>i.addEventListener('input',e=>{S.w[e.target.dataset.w]=+e.target.value;$('#wv-'+e.target.dataset.w).textContent=e.target.value;save();renderPlaces();updateOverlays()}));
+ $('#lookSel').addEventListener('change',e=>{S.look=e.target.value;try{sessionStorage.removeItem('rm-forcelight')}catch(_){}save();setTimeout(()=>location.reload(),400)});
  $('#areaSel').addEventListener('change',e=>{if(e.target.value==='')return;const a=CITY.hotels[+e.target.value];S.hotel={...S.hotel,la:a[1],lo:a[2],set:1,name:S.hotel.name||a[0]};save();renderTrip();refreshMap();renderPlaces();if(map)map.easeTo({center:[a[2],a[1]],zoom:14})});
  const tip=()=>{const a=+$('#tipA').value,p=+$('#tipP').value,n=Math.max(1,+$('#tipN').value||1);if(!a){$('#tipR').textContent='';return}const tt=a*p/100,tot=a+tt;$('#tipR').innerHTML=`${t('Drikkepenge')}: <b>${tt.toFixed(2)} USD</b> (${dkk(tt)} kr.) · ${t('I alt')}: <b>${tot.toFixed(2)} USD</b> (${dkk(tot)} kr.) · ${t('Pr. person')}: <b>${(tot/n).toFixed(2)} USD</b>`};['tipA','tipP','tipN'].forEach(i=>$('#'+i).addEventListener('input',tip));
  $('#tkFile').addEventListener('change',addTickets);listTickets()}
