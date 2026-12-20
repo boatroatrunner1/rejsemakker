@@ -189,3 +189,10 @@ nav button{min-height:52px}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tag{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:22px;padding:0 14px;font-size:13px;cursor:pointer}.tag b{margin-left:4px;color:var(--mut)}
 .line{font-size:12.5px;color:var(--mut);margin-top:3px}
 #v-places .star{min-width:44px;min-height:44px}
+/* Plan */
+.total .bar{margin:8px 0}.day.filled{cursor:pointer}.dname{font-size:16px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.three .btn{padding:6px 4px;font-size:13.5px}
+.dots{position:relative;height:14px;margin:8px 7px}.dots::before{content:'';position:absolute;left:0;right:0;top:6px;height:2px;background:var(--line)}
+.dots i{position:absolute;top:1px;width:12px;height:12px;margin-left:-6px;border-radius:50%;border:2px solid var(--card)}
+.day .btn.s{margin-top:8px}
+#v-plan .btn{min-height:44px}#v-plan .ic{width:44px;height:44px}.moves{margin:4px 0 2px;justify-content:flex-end}

@@ -120,7 +120,7 @@ function useRoute(){const d=rsel.day,x=runRoute(routeById(rsel.id),d);
  if((S.plan[d].items||[]).length&&!rsel.confirm){rsel.confirm=true;renderRoutePanel();return}
  const ov={};x.rows.forEach(w=>{if(w.o.at||w.o.min)ov[w.p.id]={at:w.o.at,min:w.o.min}});
  S.plan[d]={items:x.rows.map(w=>w.p.id),ov,start:x.depart,rid:rsel.id};save();
- rsel.id=null;rsel.confirm=false;snap='mid';sel.day=d;refreshMap();setTab('plan');toast(t('Ruten er lagt ind som dag {n}',{n:d+1}))}
+ rsel.id=null;rsel.confirm=false;snap='mid';refreshMap();openDay(d);toast(t('Ruten er lagt ind som dag {n}',{n:d+1}))}
 
 function routeAction(a,b){const id=b.dataset.id,i=+b.dataset.i;
  switch(a){
