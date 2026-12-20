@@ -196,3 +196,16 @@ nav button{min-height:52px}
 .dots i{position:absolute;top:1px;width:12px;height:12px;margin-left:-6px;border-radius:50%;border:2px solid var(--card)}
 .day .btn.s{margin-top:8px}
 #v-plan .btn{min-height:44px}#v-plan .ic{width:44px;height:44px}.moves{margin:4px 0 2px;justify-content:flex-end}
+/* Hjem og I dag */
+nav button em{font-style:normal}
+.check .ck{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:6px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left}
+.check button.ck{cursor:pointer}.ckt{flex:1;min-width:0}.ckt b{display:block}.ckt small{color:var(--mut);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.check .ck:first-of-type{margin-top:8px}
+.okm,.nom{width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center}.okm{background:var(--ok);color:#fff}.okm .ic-s{width:18px;height:18px;stroke-width:3}.nom{border:2px solid var(--line)}
+.check .btn{min-width:84px}
+.wxline{text-align:center}.hero .wxline{text-align:left;margin:6px 0 0}.todaywx{font-size:16px;margin-top:6px}
+.next{border:2px solid var(--gold)}.nt{font-size:40px;font-weight:800;line-height:1.1;margin:4px 0}.nn{display:block;border:0;background:none;padding:6px 0;min-height:44px;font-size:19px;font-weight:700;text-align:left;cursor:pointer}
+.next .row{margin-top:12px}.next .btn{flex:1;text-align:center;display:grid;place-items:center;min-height:52px}.next a.btn.pri{color:#fff}
+@media(prefers-color-scheme:dark){.next a.btn.pri{color:var(--navy)}}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.quick .btn{min-height:52px}
+.line-tl{padding:4px 12px}.tlr{display:flex;gap:10px;align-items:center;width:100%;min-height:52px;border:0;background:none;text-align:left;cursor:pointer;padding:6px 0}.tlr b{width:44px;flex:none}.tlr i{width:12px;height:12px;border-radius:50%;flex:none}.tlr span{flex:1;min-width:0}.tlr small{display:block;color:var(--mut)}
