@@ -18,7 +18,7 @@ let CITY={},P=[],PB={},map=null,mapMode='none',gps=null,gpsWatch=0,markers={},ho
 const sel={tab:'map',cat:'all',q:'',sort:'match',day:null,pid:null,heat:0,free:0,indoor:0,gem:0,open:0};
 /* ---------- gem ---------- */
 let saveT;function save(){S.ts=Date.now();clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('rm-state',JSON.stringify(S))}catch(e){}},300)}
-const APPV='rm-v9';
+const APPV='rm-v10';
 let _db=null;
 const idb=()=>_db||(_db=new Promise((res,rej)=>{const r=indexedDB.open('rm-db',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('blobs');d.createObjectStore('tickets',{keyPath:'id'})};r.onsuccess=()=>{const d=r.result;d.onclose=()=>{_db=null};d.onversionchange=()=>{d.close();_db=null};res(d)};r.onerror=()=>{_db=null;rej(r.error)}}));
 const idbOp=async(store,mode,fn)=>{const d=await idb();return new Promise((res,rej)=>{const tx=d.transaction(store,mode),st=tx.objectStore(store),rq=fn(st);tx.oncomplete=()=>res(rq&&rq.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('Lageret afbrød (måske for lidt plads)'))})};
@@ -176,6 +176,7 @@ function fitPts(pts,pad){if(!map||!pts.length)return;const b=new maplibregl.LngL
 let lastList=0;
 function startGps(){if(!navigator.geolocation){toast(t('GPS findes ikke i denne browser'));return}
  if(gpsWatch){stopGps();return}
+ S.useGps=1;save();
  gpsWatch=navigator.geolocation.watchPosition(pos=>{const first=!gps;gps={la:pos.coords.latitude,lo:pos.coords.longitude,acc:pos.coords.accuracy};updateGpsMk();
   if(first){const near=hav(gps.la,gps.lo,CITY.center[1],CITY.center[0])<80;if(near&&map)map.easeTo({center:[gps.lo,gps.la],zoom:Math.max(map.getZoom(),14.5)});else toast(t('Du er ikke i New York. Afstande regnes fra hotellet.'))}
   if(Date.now()-lastList>15000||first){lastList=Date.now();renderPlaces();renderMarkers()}$('#gpsBtn').classList.add('on')},
@@ -187,20 +188,32 @@ function badges(p){let h=p.usd===0?`<span class="badge free">${t('Gratis')}</spa
  if(p.k&&p.k[1]-p.k[0]<17)h+=`<span class="badge">👶 ${p.k[0]}–${p.k[1]} ${t('år')}</span>`;return h}
 const scRing=p=>{const s=score(p),c=s>=70?'#1f9d6b':s>=50?'#e08a00':'#98a2b3';return`<div class="sc" style="--p:${s};--c:${c}"><b>${s}</b></div>`};
 const starBtn=p=>{const v=S.prio[p.id]||0;return`<button class="star ${v>0?'on':''}" data-a="cycle" data-id="${p.id}" aria-label="Prioritet">${v===3?'🔥':v===2?'⭐':v===1?'👍':'☆'}</button>`};
+const SORTS=[['match','Bedste match'],['pop','Mest populære'],['price','Billigste først'],['dist','Tættest på mig'],['az','A–Å']];
+/* valgte filtre som små mærker med kryds */
+function filterTags(){const l=[];if(sel.q)l.push(['q','”'+sel.q+'”']);if(sel.cat!=='all')l.push(['cat',t(CATS[sel.cat].n)]);if(S.aud.who)l.push(['who',t(WHO[S.aud.who])]);S.aud.ages.slice().sort().forEach(i=>l.push(['age'+i,AGES[i][0]+'–'+AGES[i][1]+' '+t('år')]));
+ [['free','Gratis'],['indoor','Indendørs'],['gem','Skjulte perler'],['open','Åbent i dag']].forEach(([f,n])=>{if(sel[f])l.push([f,t(n)])});
+ return l.length?`<div class="tags">${l.map(([k,n])=>`<button class="tag" data-a="unf" data-k="${k}" aria-label="${t('Fjern filter')} ${esc(n)}">${esc(n)} <b>✕</b></button>`).join('')}</div>`:''}
+function removeFilter(k){if(k==='q')sel.q='';else if(k==='cat')sel.cat='all';else if(k==='who')S.aud={who:null,ages:[]};else if(k.startsWith('age'))S.aud.ages=S.aud.ages.filter(i=>i!==+k.slice(3));else sel[k]=0;filtersChanged()}
+function sortSheet(){$('#sheetIn').innerHTML=`<div id="ssheet"><div class="row sp"><b style="font-size:17px">${t('Sortér')}</b><button class="ic" data-a="closesheet" aria-label="${t('Luk')}">✕</button></div><div class="menu">${SORTS.map(([k,n])=>`<button class="btn ${sel.sort===k?'pri':''}" data-a="sortby" data-k="${k}">${t(n)}</button>`).join('')}</div>
+ <h3>${t('Afstand regnes fra')}</h3><div class="row g8"><button class="btn ${refIsGps()?'':'pri'}" style="flex:1" data-a="distfrom" data-k="hotel">${t('Hotellet')}</button><button class="btn ${refIsGps()?'pri':''}" style="flex:1" data-a="distfrom" data-k="gps">${t('Min position')}</button></div></div>`;$('#sheet').classList.add('show')}
+/* vis de filtrerede steder på kortet */
+function placesOnMap(){rsel.id=null;sel.day=null;sel.pid=null;snap='min';setTab('map');refreshMap();const l=P.filter(passes);if(l.length&&l.length<P.length&&innerWidth<900)setTimeout(()=>fitPts(l,50),300)}
+/* kort linje og højst ét mærke; resten vises, når man trykker på stedet */
+function placeCard(p){const c=CATS[p.c],price=p.usd==null?t('Pris ukendt'):p.usd===0?t('Gratis'):dkk(p.usd)+' kr. '+t('pr. pers.');
+ const mark=p.cl?`<span class="badge cl">${t('Lukket')} ${p.cl.map(i=>WD[i]).join(', ')}</span>`:p.g?`<span class="badge gem">${t('Skjult perle')}</span>`:p.in?`<span class="badge">${t('Indendørs')}</span>`:'';
+ return`<div class="pl" data-a="open" data-id="${p.id}" style="${S.done[p.id]?'opacity:.5':''}"><div class="em" style="background:${c.c}">${c.e}</div><div class="tx"><div class="nm">${esc(p.n)}</div><div class="line">${price} · ${dur(p.min)} · ${km1(km(ref(),p))} km</div>${mark?`<div class="meta">${mark}</div>`:''}</div>${scRing(p)}${starBtn(p)}</div>`}
 function renderPlaces(){const ae=document.activeElement;if(ae&&ae.id==='q'&&sel.tab==='places'&&ae._busy)return;
  let list=P.filter(passes);const k=sel.sort;list.sort((a,b)=>k==='match'?wt(b)-wt(a):k==='pop'?b.pop-a.pop:k==='price'?(a.usd==null?99:a.usd)-(b.usd==null?99:b.usd):k==='dist'?km(ref(),a)-km(ref(),b):(a.n||'').localeCompare(b.n||'','da'));
- const total=list.length;list=list.slice(0,150);
- let h=`<h2>${t('Steder')} (${total})</h2><input id="q" placeholder="${t('Søg: fx pizza, museum, zoo…')}" value="${esc(sel.q)}" autocomplete="off">
- <div class="chips" style="margin-top:8px"><button class="cat ${sel.cat==='all'?'on':''}" data-a="cat" data-c="all">${t('Alle')}</button>${Object.keys(CATS).map(c=>`<button class="cat ${sel.cat===c?'on':''}" data-a="cat" data-c="${c}">${CATS[c].e} ${t(CATS[c].n)}</button>`).join('')}</div>
- <div class="chips"><button class="cat ${!S.aud.who?'on':''}" data-a="who" data-w="">${t('Alle typer')}</button>${Object.keys(WHO).map(w=>`<button class="cat ${S.aud.who===w?'on':''}" data-a="who" data-w="${w}">${t(WHO[w])}</button>`).join('')}</div>
- ${S.aud.who==='f'?`<div class="fam"><span class="small mut" style="align-self:center">${t('Børns alder')}:</span>${AGES.map((a,i)=>`<button class="cat ${S.aud.ages.includes(i)?'on':''}" data-a="age" data-i="${i}">${a[0]}–${a[1]} ${t('år')}</button>`).join('')}</div>`:''}
- <div class="chips"><button class="cat ${sel.free?'on':''}" data-a="flag" data-f="free">💸 ${t('Gratis')}</button><button class="cat ${sel.indoor?'on':''}" data-a="flag" data-f="indoor">🏠 ${t('Indendørs')}</button><button class="cat ${sel.gem?'on':''}" data-a="flag" data-f="gem">💎 ${t('Skjulte perler')}</button><button class="cat ${sel.open?'on':''}" data-a="flag" data-f="open">✅ ${t('Åbent i dag')}</button></div>
- <div class="row g8"><select id="sortSel"><option value="match" ${k==='match'?'selected':''}>${t('Sortér: bedste match')}</option><option value="pop" ${k==='pop'?'selected':''}>${t('Mest populære')}</option><option value="price" ${k==='price'?'selected':''}>${t('Billigste først')}</option><option value="dist" ${k==='dist'?'selected':''}>${t('Tættest på mig')}</option><option value="az" ${k==='az'?'selected':''}>A–Å</option></select><button class="btn s" data-a="gps" style="white-space:nowrap">${refIsGps()?'🎯 '+t('Fra GPS'):'🏨 '+t('Fra hotel')}</button></div>
- <p class="small mut">${t('Stjernen sætter prioritet: 👍 gerne, ⭐ vil se, 🔥 skal ses. Tryk igen for at skifte.')}</p>`;
- list.forEach(p=>{const c=CATS[p.c];h+=`<div class="pl" data-a="open" data-id="${p.id}" style="${S.done[p.id]?'opacity:.5':''}"><div class="em" style="background:${c.c}">${c.e}</div><div class="tx"><div class="nm">${esc(p.n)}</div><div class="meta">${badges(p)}</div></div>${scRing(p)}${starBtn(p)}</div>`});
+ const total=list.length;list=list.slice(0,150);const n=activeFilters(),row=$('#catRow'),sx=row?row.scrollLeft:0;
+ let h=`<input id="q" placeholder="${t('Søg: fx pizza, museum, zoo…')}" value="${esc(sel.q)}" autocomplete="off">
+ <div class="chips" id="catRow"><button class="cat ${sel.cat==='all'?'on':''}" data-a="cat" data-c="all">${t('Alle')}</button>${Object.keys(CATS).map(c=>`<button class="cat ${sel.cat===c?'on':''}" data-a="cat" data-c="${c}">${t(CATS[c].n)}</button>`).join('')}</div>
+ <div class="tools"><button class="btn" data-a="filters">${t('Filtre')}${n?` <b class="cnt">${n}</b>`:''}</button><button class="btn" data-a="sortopen">${t('Sortér')}</button><div class="seg"><button class="on" aria-pressed="true">${t('Liste')}</button><button data-a="onmap" aria-pressed="false">${t('Kort')}</button></div></div>
+ ${filterTags()}
+ <p class="small mut" style="margin:10px 0 8px"><b>${total} ${t('steder')}</b> · ${t((SORTS.find(x=>x[0]===k)||SORTS[0])[1]).toLowerCase()} · ${refIsGps()?t('afstand fra din position'):t('afstand fra hotellet')}<br>${t('Stjernen sætter prioritet: 👍 gerne, ⭐ vil se, 🔥 skal ses. Tryk igen for at skifte.')}</p>`;
+ list.forEach(p=>h+=placeCard(p));
+ if(!total)h+=`<div class="card mut">${t('Ingen steder passer til søgningen og filtrene.')}</div>`;
  if(total>150)h+=`<p class="small mut">${t('Viser de 150 bedste. Brug søgning og filtre for at se flere.')}</p>`;
- $('#v-places').innerHTML=h;const q=$('#q');q.addEventListener('input',e=>{sel.q=e.target.value;e.target._busy=1;clearTimeout(q._t);q._t=setTimeout(()=>{const pos=q.selectionStart;e.target._busy=0;renderPlaces();const n=$('#q');n.focus();n.setSelectionRange(pos,pos);renderMarkers()},250)});
- $('#sortSel').addEventListener('change',e=>{sel.sort=e.target.value;renderPlaces()})}
+ $('#v-places').innerHTML=h;$('#catRow').scrollLeft=sx;const q=$('#q');q.addEventListener('input',e=>{sel.q=e.target.value;e.target._busy=1;clearTimeout(q._t);q._t=setTimeout(()=>{const pos=q.selectionStart;e.target._busy=0;renderPlaces();const n=$('#q');n.focus();n.setSelectionRange(pos,pos);renderMarkers();updateOverlays();buildDaybar()},250)})}
 function placeSheet(p){const c=CATS[p.c],v=S.prio[p.id]||0;const dayOpts=Array.from({length:S.days},(_,i)=>`<option value="${i}">${t('Dag')} ${i+1} · ${WD[dOf(i).getDay()]} ${dOf(i).getDate()}/${dOf(i).getMonth()+1}</option>`).join('');
  const q=encodeURIComponent((p.n||'').replace(/ \(.*\)/,'')+' '+(CITY.name||''));
  return`<div class="row sp"><div class="row"><div class="em" style="width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:23px;background:${c.c}">${c.e}</div><div><b style="font-size:17px">${esc(p.n)}</b><div class="small mut">${t(c.n)}</div></div></div><button class="ic" data-a="closesheet">✕</button></div>
@@ -218,7 +231,7 @@ function renderPeek(){const el=$('#peek');document.body.classList.toggle('peekin
  el.innerHTML=`<div class="row sp"><b>${c.e} ${esc(p.n)}</b><button class="ic" data-a="unsel">✕</button></div><div class="meta">${badges(p)}</div><div class="row g8" style="margin-top:10px"><div class="seg" style="flex:1"><button class="${S.prio[p.id]===-1?'on':''}" data-a="prio" data-id="${p.id}" data-v="-1">✕</button><button class="${S.prio[p.id]===1?'on':''}" data-a="prio" data-id="${p.id}" data-v="1">👍</button><button class="${S.prio[p.id]===2?'on':''}" data-a="prio" data-id="${p.id}" data-v="2">⭐</button><button class="${S.prio[p.id]===3?'on':''}" data-a="prio" data-id="${p.id}" data-v="3">🔥</button></div><button class="btn pri" data-a="open" data-id="${p.id}">${t('Detaljer')}</button></div>`;el.classList.add('show')}
 function selectPlace(id){if(rsel.id){openSheet(id);return}sel.pid=id;refreshMap()}
 /* ---------- filtre og flere kortvalg ---------- */
-const activeFilters=()=>(sel.cat!=='all'?1:0)+(S.aud.who?1:0)+S.aud.ages.length+['free','indoor','gem','open'].filter(f=>sel[f]).length;
+const activeFilters=()=>(sel.q?1:0)+(sel.cat!=='all'?1:0)+(S.aud.who?1:0)+S.aud.ages.length+['free','indoor','gem','open'].filter(f=>sel[f]).length;
 function filterSheet(){const chip=(on,a,extra,label)=>`<button class="cat ${on?'on':''}" data-a="${a}" ${extra}>${label}</button>`;
  $('#sheetIn').innerHTML=`<div id="fsheet"><div class="row sp"><b style="font-size:17px">${t('Filtre')}</b><button class="ic" data-a="closesheet" aria-label="${t('Luk')}">✕</button></div>
  <h3>${t('Hvem rejser')}</h3><div class="wrapchips">${chip(!S.aud.who,'who','data-w=""',t('Alle typer'))}${Object.keys(WHO).map(w=>chip(S.aud.who===w,'who',`data-w="${w}"`,t(WHO[w]))).join('')}</div>
@@ -354,8 +367,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  case'gps':startGps();break;
  case'tohotel':map&&map.easeTo({center:[S.hotel.lo,S.hotel.la],zoom:14.5});break;
  case'filters':filterSheet();break;
+ case'unf':removeFilter(b.dataset.k);break;
+ case'sortopen':sortSheet();break;
+ case'sortby':sel.sort=b.dataset.k;closeSheet();renderPlaces();break;
+ case'distfrom':{const want=b.dataset.k==='gps';S.useGps=want?1:0;save();if(want&&!gpsWatch)startGps();closeSheet();renderPlaces();break}
+ case'onmap':placesOnMap();break;
  case'mapmore':moreSheet();break;
- case'fclear':sel.cat='all';sel.free=sel.indoor=sel.gem=sel.open=0;S.aud={who:null,ages:[]};filtersChanged();break;
+ case'fclear':sel.q='';sel.cat='all';sel.free=sel.indoor=sel.gem=sel.open=0;S.aud={who:null,ages:[]};filtersChanged();break;
  case'zall':closeSheet();map&&map.easeTo({center:CITY.center,zoom:CITY.zoom});break;
  case'heat':sel.heat=sel.heat?0:1;closeSheet();updateOverlays();if(sel.heat)toast(t('Heatmap: røde områder har flest gode steder efter jeres filtre og stjerner.'));break;
  case'near':nearSheet();break;
