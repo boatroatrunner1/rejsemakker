@@ -1,0 +1,9 @@
+{
+ "_info": "Steder her bliver ikke foreslået af 'Lav plan automatisk' (ikke som hovedaktivitet og ikke som sidestop). De kan stadig findes under Steder og Kort og tilføjes selv. Tilføj flere ved at skrive deres id (fra places.json / places.osm.json) og en kort grund.",
+ "ids": {
+  "osm-n4224363289": "Voksensted (Museum of Sex)",
+  "osm-n4319632990": "Privat klub (Salmagundi Club), ingen almindelig adgang",
+  "osm-n4975837317": "Lille arkiv med begrænset adgang (Lesbian Herstory Archives)",
+  "osm-w21807912": "Øen er ikke åben for turister (Hoffman Island)"
+ }
+}

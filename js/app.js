@@ -22,7 +22,7 @@ let CITY={},P=[],PB={},map=null,mapMode='none',gps=null,gpsWatch=0,markers={},ho
 const sel={tab:'map',cat:'all',q:'',sort:'match',day:null,pid:null,heat:0,free:0,indoor:0,gem:0,open:0};
 /* ---------- gem ---------- */
 let saveT;function save(){S.ts=Date.now();clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('rm-state',JSON.stringify(S))}catch(e){}},300)}
-const APPV='rm-v16';
+const APPV='rm-v17';
 let _db=null;
 const idb=()=>_db||(_db=new Promise((res,rej)=>{const r=indexedDB.open('rm-db',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('blobs');d.createObjectStore('tickets',{keyPath:'id'})};r.onsuccess=()=>{const d=r.result;d.onclose=()=>{_db=null};d.onversionchange=()=>{d.close();_db=null};res(d)};r.onerror=()=>{_db=null;rej(r.error)}}));
 const idbOp=async(store,mode,fn)=>{const d=await idb();return new Promise((res,rej)=>{const tx=d.transaction(store,mode),st=tx.objectStore(store),rq=fn(st);tx.oncomplete=()=>res(rq&&rq.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('Lageret afbrød (måske for lidt plads)'))})};
@@ -55,6 +55,7 @@ async function loadData(){const cities=await getJSON('data/cities.json');CITY=ci
  try{ROUTES=(await getJSON('data/'+S.city+'/routes.json')).routes||[]}catch(e){ROUTES=[]}
  try{LINKS=await getJSON('data/'+S.city+'/links.json')}catch(e){LINKS={}}
  try{const osm=await getJSON('data/'+S.city+'/places.osm.json');const ids=new Set(P.map(p=>p.id));osm.forEach(o=>{if(!ids.has(o.id)&&o.n)P.push({a:'cvfs',k:null,usd:null,min:60,pop:5,d:'',t:'',...o,src:'osm'})})}catch(e){}
+ try{const ns=(await getJSON('data/'+S.city+'/nosuggest.json')).ids||{};P.forEach(p=>{if(ns[p.id])p.ns=ns[p.id]})}catch(e){}
  P.forEach(p=>{PB[p.id]=p;if(!CATS[p.c])p.c='sights'});
  /* hjemrejsedagen skal med i planen (rettes kun én gang, derefter bestemmer brugeren selv antal dage) */
  if(!S.dayFix){S.dayFix=1;const span=Math.round((new Date(S.fl.ret.date+'T12:00:00')-new Date(S.start+'T12:00:00'))/864e5)+1;if(span===S.days+1)S.days=span;save()}
@@ -278,15 +279,18 @@ function timeline(list,start){let tm=start,pos=S.hotel,rows=[],cost=0,walk=0,act
  list.forEach(({p,o})=>{const l=leg(pos,p);tm=Math.ceil((tm+l.min)/5)*5;trv+=l.min;cost+=l.usd;if(l.m==='walk')walk+=l.km;const arr=tm;if(o.at)tm=Math.max(tm,hm(o.at));if(p.ev&&(p.c==='shows'||!o.at))tm=Math.max(tm,p.ev);const dm=Math.round((o.min||p.min)*(p.ev?1:tf())/5)*5;rows.push({p,o,l,from:pos,wait:rows.length?tm-arr:0,s:tm,e:tm+dm});tm+=dm;act+=dm;cost+=(p.usd||0)*pax();pos=p});return{rows,end:tm,cost,walk,act,trv}}
 function sched(d){const pl=S.plan[d]||{},ov=pl.ov||{},w=dayWin(d);const start=pl.start!=null?(d===0&&hm(S.fl.out.time)!=null?Math.max(w.s,pl.start):pl.start):w.s;
  return{...timeline(dayItems(d).map(p=>({p,o:ov[p.id]||{}})),start),win:w}}
-function generate(only){const nD=S.days,cap=[3,5,7][S.tempo-1];
+function generate(only){const nD=S.days,totalCap=[5,6,7][S.tempo-1];
  /* når kun én dag laves, må den ikke bruge steder fra de andre dage */
  const taken=new Set(only==null?[]:S.plan.flatMap((x,i)=>i===only?[]:x.items));let avail=P.filter(p=>S.prio[p.id]!==-1&&!S.done[p.id]&&!taken.has(p.id)&&fits(p));
  /* kun steder med eget skøn (håndlavede) er hovedaktivitet; OSM-steder kun som sidestop (undtagen dem, du selv har valgt som 🔥) */
  const isMain=p=>p.src!=='osm'||S.prio[p.id]===3;
+ /* steder markeret 'ikke som forslag' (data/<by>/nosuggest.json) foreslås aldrig, med mindre du selv har valgt dem som 🔥 */
+ avail=avail.filter(p=>!p.ns||S.prio[p.id]===3);
  let acts=avail.filter(p=>p.c!=='food'&&p.c!=='night'&&isMain(p)).sort((a,b)=>wt(b)-wt(a)),foods=avail.filter(p=>p.c==='food'&&isMain(p));const sides=avail.filter(p=>!isMain(p)&&p.c!=='food'&&p.c!=='night').sort((a,b)=>wt(b)-wt(a));const plan=[];const budU=S.budget/S.rate;
  for(let d=0;d<nD;d++){if(only!=null&&d!==only){plan.push(S.plan[d]);continue}const w=dayWin(d),cal=w.e-w.s,dow=dOf(d).getDay();const items=[];const ok=acts.filter(p=>!(p.cl||[]).includes(dow));if(!ok.length||cal<120){plan.push({items:[],auto:1});continue}
   const meal=cal>=480?120:cal>=300?60:0;let used=0,cost=0;const add=p=>{items.push(p);acts=acts.filter(x=>x!==p);if(!p.ev)used+=p.min*tf()+15;cost+=(p.usd||0)*pax()};
   add(ok.find(p=>!p.ev)||ok[0]);
+  const cap=Math.max(1,totalCap-(meal>=120?2:meal>=60?1:0)-1);
   while(items.length<cap){const cen={la:items.reduce((a,p)=>a+p.la,0)/items.length,lo:items.reduce((a,p)=>a+p.lo,0)/items.length};let best=null,bs=1e9;
    acts.forEach(p=>{if((p.cl||[]).includes(dow))return;if(p.ev){if(items.some(x=>x.ev)||cal<420)return}else if(used+p.min*tf()+15>cal-meal)return;const must=S.prio[p.id]===3;if(!must&&cost+(p.usd||0)*pax()>budU*1.3)return;const dk=km(cen,p);if(dk>4.5&&!must)return;const s=dk-wt(p)/60;if(s<bs){bs=s;best=p}});if(!best)break;add(best)}
   const shw=items.find(x=>x.ev);let pos=S.hotel,left=items.filter(x=>x!==shw),ord=[];while(left.length){left.sort((a,b)=>km(pos,a)-km(pos,b));const n=left.shift();ord.push(n);pos=n}
@@ -407,7 +411,7 @@ function setAge(i,v){S.pax[i]=v===''?null:+v;S.okPax=1;const kids=S.pax.filter(a
  paxChanged()}
 function paxChanged(){filtersChanged();header();renderPlan();renderTrip();renderHome()}
 document.addEventListener('change',e=>{const i=e.target.dataset&&e.target.dataset.age;if(i!=null)setAge(+i,e.target.value)});
-function budgetSheet(){$('#sheetIn').innerHTML=`<div class="row sp"><b style="font-size:17px">${t('Budget og tempo')}</b><button class="ic" data-a="closesheet" aria-label="${t('Luk')}">✕</button></div><label>${t('Budget pr. dag (kr., alle rejsende)')}</label><input type="number" min="0" step="50" id="bBud" value="${S.budget}"><label>${t('Tempo')}</label><select id="bTempo">${[[1,'Roligt (ca. 3 ting om dagen)'],[2,'Middel (ca. 5 ting om dagen)'],[3,'Højt (ca. 7 ting om dagen)']].map(([v,n])=>`<option value="${v}" ${S.tempo==v?'selected':''}>${t(n)}</option>`).join('')}</select><button class="btn pri" style="width:100%;margin-top:12px" data-a="budgetsave">${t('Gem')}</button>`;$('#sheet').classList.add('show')}
+function budgetSheet(){$('#sheetIn').innerHTML=`<div class="row sp"><b style="font-size:17px">${t('Budget og tempo')}</b><button class="ic" data-a="closesheet" aria-label="${t('Luk')}">✕</button></div><label>${t('Budget pr. dag (kr., alle rejsende)')}</label><input type="number" min="0" step="50" id="bBud" value="${S.budget}"><label>${t('Tempo')}</label><select id="bTempo">${[[1,'Roligt (højst 5 stop om dagen)'],[2,'Middel (højst 6 stop om dagen)'],[3,'Højt (højst 7 stop om dagen)']].map(([v,n])=>`<option value="${v}" ${S.tempo==v?'selected':''}>${t(n)}</option>`).join('')}</select><button class="btn pri" style="width:100%;margin-top:12px" data-a="budgetsave">${t('Gem')}</button>`;$('#sheet').classList.add('show')}
 function goSection(sec,to){openSec=sec;setTab('more');$$('.acc').forEach(x=>x.classList.toggle('open',x.dataset.sec===sec));setTimeout(()=>($(to?'#'+to:`.acc[data-sec=${sec}]`))?.scrollIntoView({block:'start'}),30)}
 /* billetter har kun et filnavn: find den, hvis navnet nævner stedet */
 async function ticketFor(id){const words=(PB[id].n||'').toLowerCase().replace(/\(.*\)/,'').split(/[^a-zæøå0-9]+/).filter(w=>w.length>3&&!['park','museum','bridge','new','york'].includes(w));let l=[];try{l=await idbAll('tickets')}catch(e){}
@@ -426,7 +430,7 @@ function renderTrip(){const el=$('#v-more'),adv=$('#v-adv'),f=S.fl,dayOpt=Array.
  ${fl('out',t('Udrejse'))}${fl('ret',t('Hjemrejse'))}
  <div class="card"><b>${t('Hvem rejser')}</b><div class="small mut" style="margin:4px 0 8px">${esc(paxText())}</div><button class="btn" data-a="ckwho">${t('Ret antal og alder')}</button></div>
  <div class="card"><b>${t('Budget og tempo')}</b><label>${t('Budget pr. dag (kr., alle rejsende)')}</label><input type="number" min="0" step="50" data-f="budget" data-n="1" value="${S.budget}">
- <label>${t('Tempo')}</label><select data-f="tempo" data-n="1"><option value="1" ${S.tempo==1?'selected':''}>${t('Roligt (ca. 3 ting om dagen)')}</option><option value="2" ${S.tempo==2?'selected':''}>${t('Middel (ca. 5 ting om dagen)')}</option><option value="3" ${S.tempo==3?'selected':''}>${t('Højt (ca. 7 ting om dagen)')}</option></select></div>
+ <label>${t('Tempo')}</label><select data-f="tempo" data-n="1"><option value="1" ${S.tempo==1?'selected':''}>${t('Roligt (højst 5 stop om dagen)')}</option><option value="2" ${S.tempo==2?'selected':''}>${t('Middel (højst 6 stop om dagen)')}</option><option value="3" ${S.tempo==3?'selected':''}>${t('Højt (højst 7 stop om dagen)')}</option></select></div>
  <div class="card"><b>${t('Transport')}</b><select data-f="mode" style="margin-top:8px"><option value="mix" ${S.mode==='mix'?'selected':''}>${t('Mix: gå og metro')}</option><option value="walk" ${S.mode==='walk'?'selected':''}>${t('Mest til fods')}</option><option value="metro" ${S.mode==='metro'?'selected':''}>${t('Metro')}</option><option value="taxi" ${S.mode==='taxi'?'selected':''}>Taxi / Uber</option></select></div>`)+
  sec('tickets',t('Billetter og bookinger'),'ticket',`<div class="card"><div id="tks"></div><label>${t('Tilføj billede eller PDF')}</label><input type="file" id="tkFile" accept="image/*,application/pdf" multiple></div>`)+
  sec('tools',t('Værktøjer'),'tool',`<div class="card"><b>${t('Drikkepenge-regner')}</b><div class="grid3"><div><label>USD</label><input type="number" id="tipA" step="0.01" inputmode="decimal"></div><div><label>%</label><select id="tipP"><option>15</option><option>18</option><option selected>20</option><option>22</option><option>25</option></select></div><div><label>${t('Antal')}</label><input type="number" id="tipN" value="${pax()}" min="1"></div></div><div id="tipR" class="small" style="margin-top:8px"></div></div>
