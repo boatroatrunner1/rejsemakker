@@ -39,3 +39,8 @@ Statisk PWA uden byggetrin (ren HTML/CSS/JS, ingen server). Hostes på GitHub Pa
 - Kortets udseende kan sættes til Automatisk/Lys/Mørk i Tur. Hvis det mørke kort ikke tegner noget, skifter appen én gang til lyst.
 - Hold `APPV` i `js/app.js` og `VERSION` i `sw.js` ens, når du hæver versionen.
 - Windows: kør `tools/get-map.mjs` fra PowerShell, ikke Git Bash (Git Bashs `tar` fejler på `C:`-stier).
+
+## Færdige dagsruter (tilføjet dec. 2026)
+- Data i `data/<by>/routes.json`: stop med `id` (fra places.json), valgfrit `min`, `at` ("HH:MM"), `meal`, `opt` (2 = kun tempo middel/højt, 3 = kun højt), `flex` (aftensted uden fast starttid). Logik i `js/routes.js`; tidsplanen (`timeline` i `app.js`) deles med fanen Plan.
+- Kortikonerne skal have `position:absolute` i `css/map.css`, fordi `markerEl` overskriver `className` (ellers står ikonerne forskudt).
+- Til test lokalt: service workeren gemmer css/js under samme `VERSION`, så ryd cache, hvis en rettelse ikke slår igennem.

@@ -1,6 +1,6 @@
 #map{position:absolute;inset:0}
 .maplibregl-ctrl-attrib{font-size:10px}
-.mk{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:16px;border:2.5px solid #fff;box-shadow:0 2px 6px #0006;cursor:pointer;position:relative;line-height:1}
+.mk{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:16px;border:2.5px solid #fff;box-shadow:0 2px 6px #0006;cursor:pointer;line-height:1;position:absolute;left:0;top:0}
 .mk.star{box-shadow:0 0 0 3px #ffc72c,0 2px 6px #0006}
 .mk.sel{transform:scale(1.25);z-index:5}
 .mk.dim{opacity:.25}.mk.done{filter:grayscale(1)}
