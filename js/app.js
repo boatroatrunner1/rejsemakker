@@ -18,7 +18,7 @@ let CITY={},P=[],PB={},map=null,mapMode='none',gps=null,gpsWatch=0,markers={},ho
 const sel={tab:'map',cat:'all',q:'',sort:'match',day:null,pid:null,heat:0,free:0,indoor:0,gem:0,open:0};
 /* ---------- gem ---------- */
 let saveT;function save(){S.ts=Date.now();clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('rm-state',JSON.stringify(S))}catch(e){}},300)}
-const APPV='rm-v7';
+const APPV='rm-v8';
 let _db=null;
 const idb=()=>_db||(_db=new Promise((res,rej)=>{const r=indexedDB.open('rm-db',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('blobs');d.createObjectStore('tickets',{keyPath:'id'})};r.onsuccess=()=>{const d=r.result;d.onclose=()=>{_db=null};d.onversionchange=()=>{d.close();_db=null};res(d)};r.onerror=()=>{_db=null;rej(r.error)}}));
 const idbOp=async(store,mode,fn)=>{const d=await idb();return new Promise((res,rej)=>{const tx=d.transaction(store,mode),st=tx.objectStore(store),rq=fn(st);tx.oncomplete=()=>res(rq&&rq.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('Lageret afbrød (måske for lidt plads)'))})};
@@ -98,7 +98,7 @@ async function downloadTiles(){
   await checkTiles(new pmtiles.PMTiles(src));
   meta.ok=1;await idbPut('blobs',TK(C)+'meta',meta);
   toast(t('Kortet er hentet og kontrolleret. Starter forfra…'));setTimeout(()=>location.reload(),900)
- }catch(e){await delTiles(C).catch(()=>{});setDlErr(t('Hentningen mislykkedes')+': '+e.message);toast(t('Hentningen mislykkedes. Se beskeden i fanen Tur.'));pg.style.display='none';if(btn)btn.disabled=false;if(sel.tab==='trip')renderTrip()}}
+ }catch(e){await delTiles(C).catch(()=>{});setDlErr(t('Hentningen mislykkedes')+': '+e.message);toast(t('Hentningen mislykkedes. Se beskeden under tandhjulet.'));pg.style.display='none';if(btn)btn.disabled=false;if(inMore())renderTrip()}}
 function fillProtected(){if(navigator.storage&&navigator.storage.persisted)navigator.storage.persisted().then(p=>{const el=$('#prot');if(el)el.textContent=p?t('ja'):t('nej')}).catch(()=>{})}
 async function tileSource(){if(!window.pmtiles)return null;if(!proto){proto=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',proto.tile)}
  try{const L=await openLocalTiles();if(L)return L}catch(e){}
@@ -122,7 +122,7 @@ function checkBlank(){if(!map||mapMode==='fallback')return;
  /* den hentede kopi gav et tomt kort: brug kortet fra nettet i stedet */
  if(n===0&&mapMode==='local'&&dropLocal(t('tomt kort')))return;
  if(n===0&&dark()&&!forceLight&&S.look!=='dark'){try{if(sessionStorage.getItem('rm-forcelight')!=='1'){sessionStorage.setItem('rm-forcelight','1');location.reload()}}catch(e){}}
- if(sel.tab==='trip')renderTrip()}
+ if(inMore())renderTrip()}
 async function buildStyle(){tileInfo=await tileSource();
  if(tileInfo){mapMode=tileInfo.local?'local':'remote';let txt=await (await fetch('style/'+(dark()?'dark':'light')+'.json')).text();txt=txt.replace(/\{\{BASE\}\}/g,BASE).replace('"{{TILES}}"',JSON.stringify(tileInfo.url));return JSON.parse(txt)}
  mapMode='fallback';const d=dark(),c=d?{w:'#12253d',l:'#1c2536',m:'#222d40',p:'#24402f',s:'#33425c'}:{w:'#cfe2f1',l:'#efe9da',m:'#f8f4ea',p:'#cde6c3',s:'#d8d0bc'};
@@ -138,7 +138,7 @@ async function initMap(){const style=await buildStyle();
  map.on('click',e=>{if(placing){setHotelAt(e.lngLat.lat,e.lngLat.lng);return}if(sel.pid){sel.pid=null;refreshMap()}});
  map.on('error',e=>{try{const m=String((e&&e.error&&e.error.message)||(e&&e.message)||e).slice(0,140);if(DIAG.errs.length<6&&!DIAG.errs.includes(m))DIAG.errs.push(m);if(mapMode==='local'&&e&&e.sourceId==='protomaps'&&++DIAG.tileErrs>=3)dropLocal(m)}catch(_){}});
  setTimeout(checkBlank,7000);}
-function mapNote(){const h=$('#hint');h.style.display='block';h.innerHTML=t('Forenklet kort. Hent kortet i fanen Tur for fuldt kort.');setTimeout(()=>{if(!placing)h.style.display='none'},6000)}
+function mapNote(){const h=$('#hint');h.style.display='block';h.innerHTML=t('Forenklet kort. Hent kortet under tandhjulet for fuldt kort.');setTimeout(()=>{if(!placing)h.style.display='none'},6000)}
 function dayItems(d){return(S.plan[d]&&S.plan[d].items||[]).map(i=>PB[i]).filter(Boolean)}
 function markerEl(p,idx){const c=CATS[p.c];let e=markers[p.id];const pri=S.prio[p.id]||0;
  if(!e){const el=document.createElement('div');el.addEventListener('click',ev=>{ev.stopPropagation();selectPlace(p.id)});e={el,mk:new maplibregl.Marker({element:el}).setLngLat([p.lo,p.la]).addTo(map)};markers[p.id]=e}
@@ -253,36 +253,47 @@ function renderPlan(){const el=$('#v-plan'),dI=sel.day==null?0:sel.day,n=S.days;
 let WX=null,FX=null;try{WX=JSON.parse(localStorage.getItem('rm-wx'));FX=JSON.parse(localStorage.getItem('rm-fx'))}catch(e){}
 async function loadLive(){try{const r=await getJSON('https://api.frankfurter.dev/v1/latest?base='+(CITY.currency||'USD')+'&symbols=DKK');if(r&&r.rates&&r.rates.DKK){FX={rate:r.rates.DKK,date:r.date};localStorage.setItem('rm-fx',JSON.stringify(FX));if(S.rateAuto!==0){S.rate=Math.round(FX.rate*100)/100;save()}}}catch(e){}
  try{const w=CITY.weather;const r=await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${w[0]}&longitude=${w[1]}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=${encodeURIComponent(CITY.tz)}&forecast_days=16`);WX=r;localStorage.setItem('rm-wx',JSON.stringify(r))}catch(e){}
- if(sel.tab==='trip')renderTrip();renderPlan()}
+ if(inMore())renderTrip();renderPlan()}
 const wxIcon=c=>c===0?'☀️':c<=3?'⛅':c<=48?'🌫️':c<=67?'🌧️':c<=77?'❄️':c<=82?'🌦️':c<=86?'🌨️':'⛈️';
 function wxHtml(){if(!WX||!WX.daily)return`<p class="small mut">${t('Vejret kan hentes, når I har internet. Prognosen rækker ca. 16 dage frem.')}</p>`;const d=WX.daily;let h=WX.current?`<div class="row sp"><b>${wxIcon(WX.current.weather_code)} ${Math.round(WX.current.temperature_2m)}°C ${t('nu i')} ${esc(CITY.name)}</b></div>`:'';
  h+='<div class="chips" style="margin-top:8px">';d.time.slice(0,10).forEach((x,i)=>{const dt=new Date(x+'T12:00:00');h+=`<div class="badge" style="padding:8px 10px;white-space:nowrap;text-align:center">${WD[dt.getDay()]} ${dt.getDate()}/${dt.getMonth()+1}<br>${wxIcon(d.weather_code[i])}<br><b>${Math.round(d.temperature_2m_max[i])}°</b> / ${Math.round(d.temperature_2m_min[i])}°</div>`});return h+'</div>'}
-function renderTrip(){const el=$('#v-trip'),f=S.fl,dayOpt=Array.from({length:21},(_,i)=>`<option value="${i+1}" ${S.days===i+1?'selected':''}>${i+1} ${i?t('dage'):t('dag')}</option>`).join('');
+let openSec='',lastTab='map';
+const inMore=()=>sel.tab==='more'||sel.tab==='adv';
+const svg=d=>`<svg class="ic-s" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICON={bag:svg('<rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V4h6v3"/>'),ticket:svg('<path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/>'),tool:svg('<path d="M14 6a4 4 0 0 0 5 5l-9 9-4-4 9-9z"/>'),book:svg('<path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/>'),share:svg('<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8 11l8-4M8 13l8 4"/>'),chev:svg('<path class="chev" d="M6 9l6 6 6-6"/>'),back:svg('<path d="M15 5l-7 7 7 7"/>')};
+function renderHome(){const el=$('#v-home');if(!el)return;const day=864e5,now=new Date();now.setHours(12,0,0,0);const n=Math.round((dOf(0)-now)/day);
+ const title=n>1?t('{n} dage til New York',{n}):n===1?t('1 dag til New York'):-n<S.days?t('I dag er det dag {n} i New York',{n:1-n}):t('Turen er slut');
+ el.innerHTML=`<div class="card hero"><h2>${title}</h2><div class="mut">${fd(dOf(0))} – ${fd(dOf(S.days-1))} · ${S.days} ${S.days>1?t('dage'):t('dag')}</div></div>
+ <button class="btn big gold" data-a="goroutes">${t('Vælg en færdig dag')}</button><button class="btn big" data-a="tab" data-t="plan">${t('Se planen')}</button><button class="btn big" data-a="tab" data-t="places">${t('Find steder')}</button>`}
+function renderTrip(){const el=$('#v-more'),adv=$('#v-adv'),f=S.fl,dayOpt=Array.from({length:21},(_,i)=>`<option value="${i+1}" ${S.days===i+1?'selected':''}>${i+1} ${i?t('dage'):t('dag')}</option>`).join('');
  const ar=(CITY.hotels||[]).map((a,i)=>`<option value="${i}">${a[0]}</option>`).join('');
  const fl=(k,tt)=>`<div class="card"><b>${tt}</b><div class="grid2"><div><label>${t('Flynummer')}</label><input data-f="fl.${k}.no" value="${esc(f[k].no)}" placeholder="fx SK 903"></div><div><label>${t('Lufthavn')}</label><select data-f="fl.${k}.ap">${['JFK','EWR','LGA'].map(a=>`<option ${f[k].ap===a?'selected':''}>${a}</option>`).join('')}</select></div><div><label>${t('Dato')}</label><input type="date" data-f="fl.${k}.date" value="${f[k].date}"></div><div><label>${t('Klokkeslæt')} ${k==='out'?t('(ankomst)'):t('(afgang)')}</label><input type="time" data-f="fl.${k}.time" value="${f[k].time}"></div></div></div>`;
  const sl=(k,tt)=>`<label>${tt}: <b id="wv-${k}">${S.w[k]}</b></label><input type="range" min="0" max="5" step="1" value="${S.w[k]}" data-w="${k}">`;
  const off=mapMode==='local'?`<p class="small">✅ ${t('Offline-kort er hentet og kontrolleret')}. ${t('Kortet fylder {x} MB.',{x:Math.round((tileInfo.size||0)/1e6)})}</p><button class="btn s" data-a="deltiles">${t('Slet offline-kort')}</button>`:mapMode==='remote'?`<p class="small">${t('Hent kortet til telefonen, så det virker uden dækning.')} (${Math.round((tileInfo.size||0)/1e6)} MB, ${t('brug wifi')})</p><button class="btn pri" data-a="dltiles">⬇️ ${t('Hent offline-kort')}</button><div class="prog" id="tprog" style="display:none"><i></i></div>`:`<div class="noteb">${t('Det fulde kort er ikke lagt ind endnu. Appen bruger et forenklet kort. Se START-HER.md (trin 2).')}</div>`;
- el.innerHTML=`<h2>${t('Tur')}</h2>
- <div class="card"><b>${t('Hvornår?')}</b><div class="grid2"><div><label>${t('Startdato')}</label><input type="date" data-f="start" value="${S.start}"></div><div><label>${t('Antal dage')}</label><select data-f="days" data-n="1">${dayOpt}</select></div></div></div>
- <div class="card"><b>${t('Vejr')}</b>${wxHtml()}</div>
- <div class="card"><b>🏨 ${t('Hotel')}</b><label>${t('Navn')}</label><input data-f="hotel.name" value="${esc(S.hotel.name)}" placeholder="${t('Hotelnavn')}"><label>${t('Område (hurtigt valg)')}</label><select id="areaSel"><option value="">${t('Vælg område…')}</option>${ar}</select>
- <div class="row g8 wrap" style="margin-top:8px"><button class="btn" data-a="sethotel">📍 ${t('Sæt på kortet')}</button><button class="btn" data-a="hotelgps">🎯 ${t('Brug min position')}</button><button class="btn" data-a="hotelsearch">🔎 ${t('Søg adresse')}</button></div><p class="small mut" style="margin:8px 0 0">${S.hotel.set?t('Hotel er sat.'):t('Hotel er ikke valgt endnu. Standard: Times Square.')}</p></div>
- ${fl('out','✈️ '+t('Udrejse'))}${fl('ret','🛬 '+t('Hjemrejse'))}
- <div class="card"><b>${t('Budget og tempo')}</b><div class="grid2"><div><label>${t('Budget pr. dag (kr., 2 pers.)')}</label><input type="number" min="0" step="50" data-f="budget" data-n="1" value="${S.budget}"></div><div><label>${t('Kurs (kr. pr. USD)')}</label><input type="number" min="1" step="0.05" data-f="rate" data-n="1" value="${S.rate}"></div></div>${FX?`<p class="small mut" style="margin:6px 0 0">${t('Dagens kurs')}: ${FX.rate.toFixed(2).replace('.',',')} (${FX.date})</p>`:''}
- <label>${t('Tempo')}</label><select data-f="tempo" data-n="1"><option value="1" ${S.tempo==1?'selected':''}>${t('Roligt (ca. 3 ting om dagen)')}</option><option value="2" ${S.tempo==2?'selected':''}>${t('Middel (ca. 5 ting om dagen)')}</option><option value="3" ${S.tempo==3?'selected':''}>${t('Højt (ca. 7 ting om dagen)')}</option></select>
- <label>${t('Transport')}</label><select data-f="mode"><option value="mix" ${S.mode==='mix'?'selected':''}>${t('Mix: gå og metro')}</option><option value="walk" ${S.mode==='walk'?'selected':''}>${t('Mest til fods')}</option><option value="metro" ${S.mode==='metro'?'selected':''}>${t('Metro')}</option><option value="taxi" ${S.mode==='taxi'?'selected':''}>Taxi / Uber</option></select></div>
- <div class="card"><b>${t('Vægte til Match')}</b>${sl('pop',t('Popularitet'))}${sl('price',t('Lav pris'))}${sl('dist',t('Tæt på mig / hotellet'))}${sl('gem',t('Skjulte perler'))}</div>
+ const sec=(id,tt,ic,inner)=>`<div class="acc ${openSec===id?'open':''}" data-sec="${id}"><button class="acch" data-a="sec" data-s="${id}" aria-expanded="${openSec===id}">${ICON[ic]}<span>${tt}</span>${ICON.chev}</button><div class="accb">${inner}</div></div>`;
+ el.innerHTML=`<h2>${t('Mere')}</h2>`+
+ sec('trip',t('Min rejse'),'bag',`<div class="card"><b>${t('Hvornår?')}</b><div class="grid2"><div><label>${t('Startdato')}</label><input type="date" data-f="start" value="${S.start}"></div><div><label>${t('Antal dage')}</label><select data-f="days" data-n="1">${dayOpt}</select></div></div></div>
+ <div class="card"><b>${t('Hotel')}</b><label>${t('Navn')}</label><input data-f="hotel.name" value="${esc(S.hotel.name)}" placeholder="${t('Hotelnavn')}"><label>${t('Område (hurtigt valg)')}</label><select id="areaSel"><option value="">${t('Vælg område…')}</option>${ar}</select>
+ <div class="row g8 wrap" style="margin-top:8px"><button class="btn" data-a="sethotel">${t('Sæt på kortet')}</button><button class="btn" data-a="hotelgps">${t('Brug min position')}</button><button class="btn" data-a="hotelsearch">${t('Søg adresse')}</button></div><p class="small mut" style="margin:8px 0 0">${S.hotel.set?t('Hotel er sat.'):t('Hotel er ikke valgt endnu. Standard: Times Square.')}</p></div>
+ ${fl('out',t('Udrejse'))}${fl('ret',t('Hjemrejse'))}
+ <div class="card"><b>${t('Budget og tempo')}</b><label>${t('Budget pr. dag (kr., 2 pers.)')}</label><input type="number" min="0" step="50" data-f="budget" data-n="1" value="${S.budget}">
+ <label>${t('Tempo')}</label><select data-f="tempo" data-n="1"><option value="1" ${S.tempo==1?'selected':''}>${t('Roligt (ca. 3 ting om dagen)')}</option><option value="2" ${S.tempo==2?'selected':''}>${t('Middel (ca. 5 ting om dagen)')}</option><option value="3" ${S.tempo==3?'selected':''}>${t('Højt (ca. 7 ting om dagen)')}</option></select></div>
+ <div class="card"><b>${t('Transport')}</b><select data-f="mode" style="margin-top:8px"><option value="mix" ${S.mode==='mix'?'selected':''}>${t('Mix: gå og metro')}</option><option value="walk" ${S.mode==='walk'?'selected':''}>${t('Mest til fods')}</option><option value="metro" ${S.mode==='metro'?'selected':''}>${t('Metro')}</option><option value="taxi" ${S.mode==='taxi'?'selected':''}>Taxi / Uber</option></select></div>`)+
+ sec('tickets',t('Billetter og bookinger'),'ticket',`<div class="card"><div id="tks"></div><label>${t('Tilføj billede eller PDF')}</label><input type="file" id="tkFile" accept="image/*,application/pdf" multiple></div>`)+
+ sec('tools',t('Værktøjer'),'tool',`<div class="card"><b>${t('Drikkepenge-regner')}</b><div class="grid3"><div><label>USD</label><input type="number" id="tipA" step="0.01" inputmode="decimal"></div><div><label>%</label><select id="tipP"><option>15</option><option>18</option><option selected>20</option><option>22</option><option>25</option></select></div><div><label>${t('Antal')}</label><input type="number" id="tipN" value="2" min="1"></div></div><div id="tipR" class="small" style="margin-top:8px"></div></div>
+ <div class="card"><b>${t('Kurs')}</b><label>${t('Kurs (kr. pr. USD)')}</label><input type="number" min="1" step="0.05" data-f="rate" data-n="1" value="${S.rate}">${FX?`<p class="small mut" style="margin:6px 0 0">${t('Dagens kurs')}: ${FX.rate.toFixed(2).replace('.',',')} (${FX.date})</p>`:''}</div>
+ <div class="card"><b>${t('Vejr')}</b>${wxHtml()}</div>`)+
+ sec('guide',t('Praktisk guide'),'book',(CITY.tips||[]).map(x=>`<details><summary>${x.t}</summary><ul>${x.l.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></details>`).join(''))+
+ sec('share',t('Del planen'),'share',`<div class="card"><p class="small mut" style="margin-top:0">${t('Send en kode til din kone, så får hun jeres valg, plan, hotel og flyinfo.')}</p><div class="row g8 wrap"><button class="btn" data-a="sharecode">${t('Del / kopiér kode')}</button><button class="btn" data-a="importcode">${t('Indsæt kode')}</button></div><textarea id="codeBox" style="display:none;margin-top:8px" placeholder="${t('Indsæt kode her')}"></textarea><button class="btn pri" id="codeGo" data-a="codego" style="display:none;margin-top:8px">${t('Hent plan fra kode')}</button></div>`);
+ adv.innerHTML=`<button class="btn back" data-a="back">${ICON.back} ${t('Tilbage')}</button><h2>${t('Avanceret')}</h2>
+ <h3>${t('Offline-kort')}</h3><div class="card">${dlErrHtml()}${off}</div>
  <h3>${t('Kortets udseende')}</h3><div class="card"><select id="lookSel"><option value="auto" ${!S.look||S.look==='auto'?'selected':''}>${t('Automatisk (følger telefonen)')}</option><option value="light" ${S.look==='light'?'selected':''}>${t('Altid lyst kort')}</option><option value="dark" ${S.look==='dark'?'selected':''}>${t('Altid mørkt kort')}</option></select>
  <details style="margin-top:8px"><summary class="small">${t('Kortdiagnose')}</summary><p class="small mut" style="margin:6px 0 0;word-break:break-word">${t('Kort')}: ${mapMode} · ${t('udseende')}: ${dark()?t('mørkt'):t('lyst')}${forceLight?' ('+t('skiftet automatisk, fordi det mørke ikke tegnede')+')':''}<br>${t('Tegnede kortlag')}: ${DIAG.drawn===null?t('måles …'):DIAG.drawn}<br>${t('Appversion')}: ${APPV}<br>${t('Lokal kopi')}: ${DIAG.local.reads} ${t('læsninger')}, ${DIAG.local.errs} ${t('fejl')}${DIAG.local.last?' ('+esc(DIAG.local.last)+')':''}<br>${t('Beskyttet mod automatisk sletning')}: <span id="prot">${t('ukendt')}</span><br>${t('Grafikkort')}: ${esc(DIAG.gl)}<br>${t('Fejl')}: ${DIAG.errs.length?esc(DIAG.errs.join(' | ')):t('ingen')}</p></details></div>
- <h3>${t('Offline-kort')}</h3><div class="card">${dlErrHtml()}${off}</div>
- <h3>${t('Billetter og bookinger (offline)')}</h3><div class="card"><div id="tks"></div><label>${t('Tilføj billede eller PDF')}</label><input type="file" id="tkFile" accept="image/*,application/pdf" multiple></div>
- <h3>${t('Værktøjer')}</h3><div class="card"><b>${t('Drikkepenge-regner')}</b><div class="grid3"><div><label>USD</label><input type="number" id="tipA" step="0.01" inputmode="decimal"></div><div><label>%</label><select id="tipP"><option>15</option><option>18</option><option selected>20</option><option>22</option><option>25</option></select></div><div><label>${t('Antal')}</label><input type="number" id="tipN" value="2" min="1"></div></div><div id="tipR" class="small" style="margin-top:8px"></div></div>
- <h3>${t('Del planen')}</h3><div class="card"><p class="small mut" style="margin-top:0">${t('Send en kode til din kone, så får hun jeres valg, plan, hotel og flyinfo.')}</p><div class="row g8 wrap"><button class="btn" data-a="sharecode">${t('Del / kopiér kode')}</button><button class="btn" data-a="importcode">${t('Indsæt kode')}</button></div><textarea id="codeBox" style="display:none;margin-top:8px" placeholder="${t('Indsæt kode her')}"></textarea><button class="btn pri" id="codeGo" data-a="codego" style="display:none;margin-top:8px">${t('Hent plan fra kode')}</button></div>
- <h3>${t('Praktisk')}</h3>${(CITY.tips||[]).map(x=>`<details><summary>${x.t}</summary><ul>${x.l.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></details>`).join('')}
+ <h3>${t('Vægte til Match')}</h3><div class="card">${sl('pop',t('Popularitet'))}${sl('price',t('Lav pris'))}${sl('dist',t('Tæt på mig / hotellet'))}${sl('gem',t('Skjulte perler'))}</div>
  <div class="card" style="margin-top:12px"><div class="row g8 wrap">${deferredInstall?`<button class="btn gold" data-a="install">📲 ${t('Installér som app')}</button>`:''}<button class="btn" data-a="reset">${t('Nulstil alt')}</button></div><p class="small mut">${t('Alt gemmes på telefonen. Åbningstider og priser er vejledende.')}</p></div>
  <p class="small mut">${t('Kort: © OpenStreetMap-bidragsydere, Protomaps. Vejr: Open-Meteo. Kurs: Frankfurter/ECB.')}</p>`;
  el.querySelectorAll('[data-f]').forEach(i=>i.addEventListener('change',onField));
- el.querySelectorAll('[data-w]').forEach(i=>i.addEventListener('input',e=>{S.w[e.target.dataset.w]=+e.target.value;$('#wv-'+e.target.dataset.w).textContent=e.target.value;save();renderPlaces();updateOverlays()}));
+ adv.querySelectorAll('[data-w]').forEach(i=>i.addEventListener('input',e=>{S.w[e.target.dataset.w]=+e.target.value;$('#wv-'+e.target.dataset.w).textContent=e.target.value;save();renderPlaces();updateOverlays()}));
  $('#lookSel').addEventListener('change',e=>{S.look=e.target.value;try{sessionStorage.removeItem('rm-forcelight')}catch(_){}save();setTimeout(()=>location.reload(),400)});
  $('#areaSel').addEventListener('change',e=>{if(e.target.value==='')return;const a=CITY.hotels[+e.target.value];S.hotel={...S.hotel,la:a[1],lo:a[2],set:1,name:S.hotel.name||a[0]};save();renderTrip();refreshMap();renderPlaces();if(map)map.easeTo({center:[a[2],a[1]],zoom:14})});
  const tip=()=>{const a=+$('#tipA').value,p=+$('#tipP').value,n=Math.max(1,+$('#tipN').value||1);if(!a){$('#tipR').textContent='';return}const tt=a*p/100,tot=a+tt;$('#tipR').innerHTML=`${t('Drikkepenge')}: <b>${tt.toFixed(2)} USD</b> (${dkk(tt)} kr.) · ${t('I alt')}: <b>${tot.toFixed(2)} USD</b> (${dkk(tot)} kr.) · ${t('Pr. person')}: <b>${(tot/n).toFixed(2)} USD</b>`};['tipA','tipP','tipN'].forEach(i=>$('#'+i).addEventListener('input',tip));
@@ -290,7 +301,7 @@ function renderTrip(){const el=$('#v-trip'),f=S.fl,dayOpt=Array.from({length:21}
 function onField(e){const tg=e.target,path=tg.dataset.f.split('.');let v=tg.dataset.n?+tg.value:tg.value,o=S;for(let i=0;i<path.length-1;i++)o=o[path[i]];o[path[path.length-1]]=v;if(path[0]==='rate')S.rateAuto=0;
  if(path[0]==='days'){const n=S.days;S.plan=(S.plan||[]).slice(0,n);while(S.plan.length<n)S.plan.push({items:[]});if(sel.day!=null&&sel.day>=n)sel.day=null}
  if(path[0]==='start'){S.fl.out.date=S.start;S.fl.ret.date=dOf(S.days-1).toISOString().slice(0,10);renderTrip()}
- save();header();refreshMap();renderPlaces();renderPlan()}
+ save();header();refreshMap();renderPlaces();renderPlan();renderHome()}
 function header(){const a=dOf(0),b=dOf(S.days-1);$('#tripChip').textContent=`${S.days} ${S.days>1?t('dage'):t('dag')} · ${fd(a)}–${fd(b)}`;const oc=$('#offChip');oc.textContent=navigator.onLine===false?'📴 '+t('offline'):(mapMode==='local'?'✅ '+t('offline klar'):'');oc.style.display=oc.textContent?'':'none'}
 async function listTickets(){const el=$('#tks');if(!el)return;let l=[];try{l=await idbAll('tickets')}catch(e){}
  el.innerHTML=l.length?l.map(x=>`<div class="tk"><span style="font-size:22px">${x.type==='application/pdf'?'📄':'🎫'}</span><div style="flex:1;min-width:0"><b style="word-break:break-all">${esc(x.name)}</b></div><button class="btn s" data-a="tkopen" data-id="${x.id}">${t('Åbn')}</button><button class="ic" data-a="tkdel" data-id="${x.id}">✕</button></div>`).join(''):`<p class="small mut" style="margin:0">${t('Ingen billetter endnu. Tilføj skærmbilleder eller PDF af billetter, hotel og fly.')}</p>`}
@@ -300,15 +311,18 @@ async function geocodeHotel(){const q=prompt_(t('Skriv hotellets adresse eller n
 let promptCb=null;function prompt_(){return null}
 function hotelSearchSheet(){$('#sheetIn').innerHTML=`<div class="row sp"><b style="font-size:17px">🔎 ${t('Søg adresse')}</b><button class="ic" data-a="closesheet">✕</button></div><label>${t('Adresse eller hotelnavn')}</label><div class="row g8"><input id="hq" placeholder="fx 1568 Broadway"><button class="btn pri" data-a="hsearch">${t('Søg')}</button></div><div id="hres" style="margin-top:10px"></div><p class="small mut">${t('Kræver internet. Søgningen bruger OpenStreetMap.')}</p>`;$('#sheet').classList.add('show')}
 async function hotelSearch(){const q=$('#hq').value.trim();if(!q)return;const res=$('#hres');res.textContent='…';const b=CITY.bbox;try{const r=await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&viewbox=${b[0]},${b[3]},${b[2]},${b[1]}&bounded=1&q=${encodeURIComponent(q)}`);res.innerHTML=r.length?r.map((x,i)=>`<div class="pl" data-a="hpick" data-la="${x.lat}" data-lo="${x.lon}" data-n="${esc(x.name||x.display_name.split(',')[0])}"><div class="tx"><div class="nm">${esc(x.name||x.display_name.split(',')[0])}</div><div class="small mut">${esc(x.display_name)}</div></div></div>`).join(''):t('Ingen resultater.')}catch(e){res.textContent=t('Kunne ikke søge. Er I online?')}}
-function setHotelAt(la,lo,name){placing=0;$('#hint').style.display='none';S.hotel={...S.hotel,la,lo,set:1,name:name||S.hotel.name};save();refreshMap();renderPlaces();renderPlan();if(sel.tab==='trip')renderTrip();toast(t('Hotel sat'))}
+function setHotelAt(la,lo,name){placing=0;$('#hint').style.display='none';S.hotel={...S.hotel,la,lo,set:1,name:name||S.hotel.name};save();refreshMap();renderPlaces();renderPlan();if(inMore())renderTrip();toast(t('Hotel sat'))}
 function shareCode(){const o={v:2,days:S.days,start:S.start,hotel:S.hotel,fl:S.fl,prio:S.prio,done:S.done,plan:S.plan,w:S.w,budget:S.budget,tempo:S.tempo,mode:S.mode,aud:S.aud};return btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
 /* ---------- handlinger ---------- */
-function setTab(tb){if(tb==='map'&&innerWidth>=900)tb='places';sel.tab=tb;document.body.dataset.tab=tb;$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tb));if(tb==='map'){renderRouteBar();renderRoutePanel();if(map)setTimeout(()=>map.resize(),0)}if(tb==='trip')renderTrip();if(tb==='plan')renderPlan()}
+function setTab(tb){if(tb==='map'&&innerWidth>=900)tb='places';if(tb==='adv'&&sel.tab!=='adv')lastTab=sel.tab;sel.tab=tb;document.body.dataset.tab=tb;$$('[data-a=tab]').forEach(b=>b.classList.toggle('on',b.dataset.t===tb));if(tb!==sel.prev){$('#panel').scrollTop=0;sel.prev=tb}if(tb==='map'){renderRouteBar();renderRoutePanel();if(map)setTimeout(()=>map.resize(),0)}if(tb==='more'||tb==='adv')renderTrip();if(tb==='home')renderHome();if(tb==='plan')renderPlan()}
 function setPrio(id,v){S.prio[id]=(S.prio[id]===v&&v!==0)?0:v;save();refreshMap();renderPlaces();if($('#sheet').classList.contains('show')&&$('#sheetIn').querySelector('#addDay'))openSheet(id)}
 function addTo(id,d){if(!S.plan[d])S.plan[d]={items:[]};if(!S.plan[d].items.includes(id))S.plan[d].items.push(id);save();renderPlan();refreshMap()}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b){if(e.target.id==='sheet')closeSheet();return}const a=b.dataset.a,id=b.dataset.id;
  if(routeAction(a,b))return;
  switch(a){
+ case'back':setTab(lastTab);break;
+ case'sec':openSec=openSec===b.dataset.s?'':b.dataset.s;$$('.acc').forEach(x=>{const o=x.dataset.sec===openSec;x.classList.toggle('open',o);x.firstElementChild.setAttribute('aria-expanded',o)});if(openSec)b.scrollIntoView({block:'nearest'});break;
+ case'goroutes':S.hideRoutes=0;save();if(innerWidth>=900)renderRouteBar();else setTab('map');break;
  case'tab':setTab(b.dataset.t);if(b.dataset.t==='plan'&&sel.day==null){sel.day=0;refreshMap()}break;
  case'zin':map&&map.zoomIn();break;case'zout':map&&map.zoomOut();break;
  case'gps':startGps();break;
@@ -348,12 +362,12 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  case'reset':if(window._cf){window._cf=0;S=clone(DEF);save();await loadData();renderAll()}else{window._cf=1;toast(t('Tryk "Nulstil alt" igen for at bekræfte.'));setTimeout(()=>window._cf=0,4000)}break;
  }});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;if(sel.tab==='trip')renderTrip()});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;if(inMore())renderTrip()});
 addEventListener('online',()=>{header();loadLive()});addEventListener('offline',header);
-function renderAll(){header();refreshMap();renderPlaces();renderPlan();renderTrip()}
+function renderAll(){header();refreshMap();renderPlaces();renderPlan();renderTrip();renderHome()}
 /* ---------- start ---------- */
 (async function(){try{await loadData()}catch(e){document.body.insertAdjacentHTML('beforeend','<pre style="padding:20px">Kunne ikke hente data. Åbn siden via en webserver (se START-HER.md).</pre>');return}
- header();renderPlaces();renderPlan();renderTrip();setTab(innerWidth>=900?'places':'map');
+ header();renderPlaces();renderPlan();renderTrip();renderHome();setTab(innerWidth>=900?'places':'map');
  try{await initMap()}catch(e){console.error(e)}
  header();refreshMap();
  if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});

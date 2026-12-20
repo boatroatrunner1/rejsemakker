@@ -9,7 +9,7 @@ Statisk PWA uden byggetrin (ren HTML/CSS/JS, ingen server). Hostes på GitHub Pa
 - `index.html`, `css/`, `js/app.js` – hele appen (én fil, ingen moduler).
 - `vendor/` – MapLibre GL JS og pmtiles (lokale kopier, så de virker offline).
 - `style/light.json`, `style/dark.json` – Protomaps-kortstil (genereret fra `@protomaps/basemaps`). `{{BASE}}` og `{{TILES}}` udskiftes i `buildStyle()`.
-- `tiles/<by>.pmtiles` – offline-kort (genereres af `tools/get-map.mjs`). Hentes af brugeren til IndexedDB (fanen Tur) og læses via `pmtiles.FileSource`.
+- `tiles/<by>.pmtiles` – offline-kort (genereres af `tools/get-map.mjs`). Hentes af brugeren til IndexedDB (tandhjulet → Avanceret) og læses via `pmtiles.FileSource`.
 - `assets/fonts`, `assets/sprites` – kortets skrifttyper og ikoner (hentes af `tools/get-map.mjs`).
 - `data/cities.json` – byer (center, bbox, hoteller, tips). `data/<by>/places.json` (fakta) + `text.<sprog>.json` (navne/beskrivelser/tip) + `places.osm.json` (ekstra steder fra OSM) + `fallback.geo.json` (simpelt kort, hvis `.pmtiles` mangler).
 - `sw.js` – offline-motor. Hæv `VERSION` ved ændringer.
@@ -33,11 +33,11 @@ Statisk PWA uden byggetrin (ren HTML/CSS/JS, ingen server). Hostes på GitHub Pa
 ## Offline-kort og opdatering (lært på Pixel, dec. 2026)
 - **Hæv altid `VERSION` i `sw.js`** ved ændringer. `install` henter filerne med `cache:'reload'`, ellers kan GitHub Pages' 10 minutters cache give gammel kode i den nye mappe. Dette er den mest sandsynlige årsag til, at et tomt kort på telefonen "forsvandt" i `rm-v5` (ikke bekræftet).
 - Det hentede kort gemmes i IndexedDB (`rm-db`, store `blobs`) som 2 MB-stykker `tiles2-<by>-<n>` + `tiles2-<by>-meta` (skrives sidst, så en halv hentning aldrig ser færdig ud). `ChunkSource` i `js/app.js` giver pmtiles de rigtige byte-områder. `checkTiles()` læser kortets hoved og en flise midt i byen, før kopien bruges.
-- Kopien erklæres først klar efter kontrol af størrelse (Range-svar, ikke den pakkede `content-length`) og prøveopslag. Fejler noget, bruges kortet fra nettet, og `rm-dlerr` (localStorage) viser årsagen i fanen Tur. `dropLocal()` er nødbremsen (tomt kort, kortet bliver ikke klar, 3 flisefejl) og husker valget i `rm-nolocal`.
+- Kopien erklæres først klar efter kontrol af størrelse (Range-svar, ikke den pakkede `content-length`) og prøveopslag. Fejler noget, bruges kortet fra nettet, og `rm-dlerr` (localStorage) viser årsagen under tandhjulet. `dropLocal()` er nødbremsen (tomt kort, kortet bliver ikke klar, 3 flisefejl) og husker valget i `rm-nolocal`.
 - `idb()` genbruger én forbindelse. Åbn ikke en ny pr. læsning.
 - Tom-kort-kontrollen (`checkBlank`) venter, mens siden er skjult, så en god kopi ikke kasseres, bare fordi skærmen var slukket.
-- **Fejlfinding på telefonen:** fanen Tur → "Kortdiagnose" viser appversion (`APPV` i `app.js`, skal matche `VERSION` i `sw.js`), kortets tilstand (local/remote), antal tegnede kortlag, læsninger/fejl i den lokale kopi og grafikkort. Tjek versionen først.
-- Kortets udseende kan sættes til Automatisk/Lys/Mørk i Tur. Hvis det mørke kort ikke tegner noget, skifter appen én gang til lyst.
+- **Fejlfinding på telefonen:** tandhjulet → "Kortdiagnose" viser appversion (`APPV` i `app.js`, skal matche `VERSION` i `sw.js`), kortets tilstand (local/remote), antal tegnede kortlag, læsninger/fejl i den lokale kopi og grafikkort. Tjek versionen først.
+- Kortets udseende kan sættes til Automatisk/Lys/Mørk under tandhjulet. Hvis det mørke kort ikke tegner noget, skifter appen én gang til lyst.
 - Hold `APPV` i `js/app.js` og `VERSION` i `sw.js` ens, når du hæver versionen.
 - Windows: kør `tools/get-map.mjs` fra PowerShell, ikke Git Bash (Git Bashs `tar` fejler på `C:`-stier).
 

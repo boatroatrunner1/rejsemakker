@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Rejsemakker – New York</title>
-<meta name="theme-color" content="#0f1d33">
+<meta name="theme-color" content="#16233f">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -15,7 +15,7 @@
 <body data-tab="map">
 <header>
  <div class="logo"><i>NY</i><b>Rejsemakker</b></div>
- <div class="hr"><span class="chip" id="tripChip"></span><span class="chip" id="offChip"></span></div>
+ <div class="hr"><span class="chip" id="tripChip"></span><span class="chip" id="offChip"></span></div><button class="gear gear-top" data-a="tab" data-t="adv" aria-label="Avanceret"><svg class="ic-s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5l1.2 2.7 2.9-.6.6 2.9 2.8 1.2-1.4 2.6 1.7 2.4-2.5 1.6.2 3-3 .2-1.3 2.7-2.4-1.7-2.4 1.7-1.3-2.7-3-.2.2-3-2.5-1.6 1.7-2.4L2.9 8.7l2.8-1.2.6-2.9 2.9.6z"/></svg></button>
 </header>
 <div class="stage">
  <div id="mapPane">
@@ -34,16 +34,20 @@
   <div id="rpanel"></div>
  </div>
  <div id="panel">
+  <section class="v" id="v-home"></section>
   <section class="v" id="v-places"></section>
   <section class="v" id="v-plan"></section>
-  <section class="v" id="v-trip"></section>
+  <section class="v" id="v-more"></section>
+  <section class="v" id="v-adv"></section>
  </div>
 </div>
 <nav>
- <button data-a="tab" data-t="map" class="on"><span>🗺️</span>Kort</button>
- <button data-a="tab" data-t="places"><span>⭐</span>Steder</button>
- <button data-a="tab" data-t="plan"><span>🗓️</span>Plan</button>
- <button data-a="tab" data-t="trip"><span>🧳</span>Tur</button>
+ <button data-a="tab" data-t="home"><svg class="ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Hjem</button>
+ <button data-a="tab" data-t="map" class="on"><svg class="ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg>Kort</button>
+ <button data-a="tab" data-t="places"><svg class="ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Steder</button>
+ <button data-a="tab" data-t="plan"><svg class="ic-s" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Plan</button>
+ <button data-a="tab" data-t="more"><svg class="ic-s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Mere</button>
+ <button class="gear gear-wide" data-a="tab" data-t="adv" aria-label="Avanceret"><svg class="ic-s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5l1.2 2.7 2.9-.6.6 2.9 2.8 1.2-1.4 2.6 1.7 2.4-2.5 1.6.2 3-3 .2-1.3 2.7-2.4-1.7-2.4 1.7-1.3-2.7-3-.2.2-3-2.5-1.6 1.7-2.4L2.9 8.7l2.8-1.2.6-2.9 2.9.6z"/></svg></button>
 </nav>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
 <div class="toast" id="toast"></div>
