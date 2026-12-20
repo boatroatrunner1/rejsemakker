@@ -22,7 +22,7 @@ let CITY={},P=[],PB={},map=null,mapMode='none',gps=null,gpsWatch=0,markers={},ho
 const sel={tab:'map',cat:'all',q:'',sort:'match',day:null,pid:null,heat:0,free:0,indoor:0,gem:0,open:0};
 /* ---------- gem ---------- */
 let saveT;function save(){S.ts=Date.now();clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('rm-state',JSON.stringify(S))}catch(e){}},300)}
-const APPV='rm-v14';
+const APPV='rm-v15';
 let _db=null;
 const idb=()=>_db||(_db=new Promise((res,rej)=>{const r=indexedDB.open('rm-db',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('blobs');d.createObjectStore('tickets',{keyPath:'id'})};r.onsuccess=()=>{const d=r.result;d.onclose=()=>{_db=null};d.onversionchange=()=>{d.close();_db=null};res(d)};r.onerror=()=>{_db=null;rej(r.error)}}));
 const idbOp=async(store,mode,fn)=>{const d=await idb();return new Promise((res,rej)=>{const tx=d.transaction(store,mode),st=tx.objectStore(store),rq=fn(st);tx.oncomplete=()=>res(rq&&rq.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('Lageret afbrød (måske for lidt plads)'))})};
@@ -336,8 +336,19 @@ async function loadLive(){try{const r=await getJSON('https://api.frankfurter.dev
  try{const w=CITY.weather;const r=await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${w[0]}&longitude=${w[1]}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=${encodeURIComponent(CITY.tz)}&forecast_days=16`);WX=r;localStorage.setItem('rm-wx',JSON.stringify(r))}catch(e){}
  if(inMore())renderTrip();renderPlan();renderHome()}
 const wxIcon=c=>c===0?'☀️':c<=3?'⛅':c<=48?'🌫️':c<=67?'🌧️':c<=77?'❄️':c<=82?'🌦️':c<=86?'🌨️':'⛈️';
-function wxHtml(){if(!WX||!WX.daily)return`<p class="small mut">${t('Vejret kan hentes, når I har internet. Prognosen rækker ca. 16 dage frem.')}</p>`;const d=WX.daily;let h=WX.current?`<div class="row sp"><b>${wxIcon(WX.current.weather_code)} ${Math.round(WX.current.temperature_2m)}°C ${t('nu i')} ${esc(CITY.name)}</b></div>`:'';
- h+='<div class="chips" style="margin-top:8px">';d.time.slice(0,10).forEach((x,i)=>{const dt=new Date(x+'T12:00:00');h+=`<div class="badge" style="padding:8px 10px;white-space:nowrap;text-align:center">${WD[dt.getDay()]} ${dt.getDate()}/${dt.getMonth()+1}<br>${wxIcon(d.weather_code[i])}<br><b>${Math.round(d.temperature_2m_max[i])}°</b> / ${Math.round(d.temperature_2m_min[i])}°</div>`});return h+'</div>'}
+/* tøjtip efter den laveste temperatur */
+const clothesTip=lo=>lo<=-2?t('Tag vinterjakke, hue, handsker og varm trøje med. Det kan føles koldere pga. vinden.'):lo<=3?t('Tag en varm jakke, hue og handsker med.'):lo<=10?t('Tag en jakke og et ekstra lag tøj med.'):lo<=17?t('Tag en let jakke med.'):t('Let tøj og solcreme.');
+/* vejret for turens dage: rigtig prognose, hvis den rækker, ellers typisk vejr for måneden */
+function wxHtml(){const m=dOf(0).getMonth(),c=CITY.climate&&CITY.climate[m],d=WX&&WX.daily;let real=0,h='';
+ if(d&&WX.current&&onTrip())h+=`<div class="row sp"><b>${wxIcon(WX.current.weather_code)} ${Math.round(WX.current.temperature_2m)}°C ${t('nu i')} ${esc(CITY.name)}</b></div>`;
+ let cells='';for(let i=0;i<S.days;i++){const dt=dOf(i),iso=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0'),k=d?d.time.indexOf(iso):-1,lab=`${WD[dt.getDay()]} ${dt.getDate()}/${dt.getMonth()+1}`;
+  if(k>=0){real++;cells+=`<div class="badge" style="padding:8px 10px;white-space:nowrap;text-align:center">${lab}<br>${wxIcon(d.weather_code[k])}<br><b>${Math.round(d.temperature_2m_max[k])}°</b> / ${Math.round(d.temperature_2m_min[k])}°</div>`}
+  else if(c)cells+=`<div class="badge" style="padding:8px 10px;white-space:nowrap;text-align:center;opacity:.75">${lab}<br>≈<br><b>${c[1]}°</b> / ${c[0]}°</div>`}
+ if(real)h+=`<p class="small mut">${real===S.days?t('Prognose for hele turen.'):t('Prognose for {n} af {d} dage. De øvrige viser typisk vejr (≈).',{n:real,d:S.days})}</p>`;
+ else h+=`<p class="small mut">${t('Turen er for langt væk til en prognose (den rækker ca. 16 dage frem). Her er typisk vejr i {m}, og prognosen vises automatisk, når turen nærmer sig.',{m:t(MONTHS[m])})}</p>`;
+ if(c)h+=`<p><b>${t('Typisk i {m}',{m:t(MONTHS[m])})}: ${c[0]}° ${t('til')} ${c[1]}°.</b> ${clothesTip(c[0])}</p>`;
+ if(!d&&!c)h+=`<p class="small mut">${t('Vejret kan hentes, når I har internet.')}</p>`;
+ return h+'<div class="chips" style="margin-top:8px">'+cells+'</div>'}
 let openSec='',lastTab='map';
 const inMore=()=>sel.tab==='more'||sel.tab==='adv';
 const svg=d=>`<svg class="ic-s" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -348,7 +359,10 @@ const cityNow=()=>{const o={};new Intl.DateTimeFormat('en-CA',{timeZone:CITY.tz,
 const tripIdx=()=>Math.round((new Date(cityNow().date+'T12:00:00')-new Date(S.start+'T12:00:00'))/864e5);
 const onTrip=()=>{const i=tripIdx();return i>=0&&i<S.days};
 const MONTHS=['januar','februar','marts','april','maj','juni','juli','august','september','oktober','november','december'];
-function typicalLine(){const m=dOf(0).getMonth(),c=CITY.climate&&CITY.climate[m];return c?`<p class="small mut wxline">${t('Typisk vejr i {m}: ca. {a}° til {b}°',{m:t(MONTHS[m]),a:c[0],b:c[1]})}${c[0]<5?' · '+t('tag varmt tøj med'):''}</p>`:''}
+function typicalLine(){const d=WX&&WX.daily,dt=dOf(0),iso=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0'),k=d?d.time.indexOf(iso):-1;
+ if(k>=0)return `<p class="small mut wxline">${wxIcon(d.weather_code[k])} ${t('Prognose for første dag')}: ${Math.round(d.temperature_2m_max[k])}° / ${Math.round(d.temperature_2m_min[k])}° · ${clothesTip(Math.round(d.temperature_2m_min[k]))}</p>`;
+ return typicalLine0()}
+function typicalLine0(){const m=dOf(0).getMonth(),c=CITY.climate&&CITY.climate[m];return c?`<p class="small mut wxline">${t('Typisk vejr i {m}: ca. {a}° til {b}°',{m:t(MONTHS[m]),a:c[0],b:c[1]})}${c[0]<5?' · '+t('tag varmt tøj med'):''}</p>`:''}
 const bandsText=()=>S.aud.ages.slice().sort().map(i=>AGES[i][0]+'–'+AGES[i][1]).join(', ');
 function paxText(){const a=S.pax.filter(x=>x!=null);return pax()+' '+(pax()>1?t('personer'):t('person'))+(a.length?' · '+a.join(', ')+' '+t('år'):'')+(S.aud.who?' · '+t(WHO[S.aud.who]):'')}
 function checklist(){const who=paxText();
@@ -410,7 +424,7 @@ function renderTrip(){const el=$('#v-more'),adv=$('#v-adv'),f=S.fl,dayOpt=Array.
  <label>${t('Tempo')}</label><select data-f="tempo" data-n="1"><option value="1" ${S.tempo==1?'selected':''}>${t('Roligt (ca. 3 ting om dagen)')}</option><option value="2" ${S.tempo==2?'selected':''}>${t('Middel (ca. 5 ting om dagen)')}</option><option value="3" ${S.tempo==3?'selected':''}>${t('Højt (ca. 7 ting om dagen)')}</option></select></div>
  <div class="card"><b>${t('Transport')}</b><select data-f="mode" style="margin-top:8px"><option value="mix" ${S.mode==='mix'?'selected':''}>${t('Mix: gå og metro')}</option><option value="walk" ${S.mode==='walk'?'selected':''}>${t('Mest til fods')}</option><option value="metro" ${S.mode==='metro'?'selected':''}>${t('Metro')}</option><option value="taxi" ${S.mode==='taxi'?'selected':''}>Taxi / Uber</option></select></div>`)+
  sec('tickets',t('Billetter og bookinger'),'ticket',`<div class="card"><div id="tks"></div><label>${t('Tilføj billede eller PDF')}</label><input type="file" id="tkFile" accept="image/*,application/pdf" multiple></div>`)+
- sec('tools',t('Værktøjer'),'tool',`<div class="card"><b>${t('Drikkepenge-regner')}</b><div class="grid3"><div><label>USD</label><input type="number" id="tipA" step="0.01" inputmode="decimal"></div><div><label>%</label><select id="tipP"><option>15</option><option>18</option><option selected>20</option><option>22</option><option>25</option></select></div><div><label>${t('Antal')}</label><input type="number" id="tipN" value="2" min="1"></div></div><div id="tipR" class="small" style="margin-top:8px"></div></div>
+ sec('tools',t('Værktøjer'),'tool',`<div class="card"><b>${t('Drikkepenge-regner')}</b><div class="grid3"><div><label>USD</label><input type="number" id="tipA" step="0.01" inputmode="decimal"></div><div><label>%</label><select id="tipP"><option>15</option><option>18</option><option selected>20</option><option>22</option><option>25</option></select></div><div><label>${t('Antal')}</label><input type="number" id="tipN" value="${pax()}" min="1"></div></div><div id="tipR" class="small" style="margin-top:8px"></div></div>
  <div class="card"><b>${t('Kurs')}</b><label>${t('Kurs (kr. pr. USD)')}</label><input type="number" min="1" step="0.05" data-f="rate" data-n="1" value="${S.rate}">${FX?`<p class="small mut" style="margin:6px 0 0">${t('Dagens kurs')}: ${FX.rate.toFixed(2).replace('.',',')} (${FX.date})</p>`:''}</div>
  <div class="card" id="wxcard"><b>${t('Vejr')}</b>${wxHtml()}</div>`)+
  sec('guide',t('Praktisk guide'),'book',(CITY.tips||[]).map(x=>`<details><summary>${x.t}</summary><ul>${x.l.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></details>`).join(''))+
