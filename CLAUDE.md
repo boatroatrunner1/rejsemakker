@@ -35,6 +35,7 @@ Statisk PWA uden byggetrin (ren HTML/CSS/JS, ingen server). Hostes på GitHub Pa
 - Det hentede kort gemmes i IndexedDB (`rm-db`, store `blobs`) som 2 MB-stykker `tiles2-<by>-<n>` + `tiles2-<by>-meta` (skrives sidst, så en halv hentning aldrig ser færdig ud). `ChunkSource` i `js/app.js` giver pmtiles de rigtige byte-områder. `checkTiles()` læser kortets hoved og en flise midt i byen, før kopien bruges.
 - Kopien erklæres først klar efter kontrol af størrelse (Range-svar, ikke den pakkede `content-length`) og prøveopslag. Fejler noget, bruges kortet fra nettet, og `rm-dlerr` (localStorage) viser årsagen i fanen Tur. `dropLocal()` er nødbremsen (tomt kort, kortet bliver ikke klar, 3 flisefejl) og husker valget i `rm-nolocal`.
 - `idb()` genbruger én forbindelse. Åbn ikke en ny pr. læsning.
+- Tom-kort-kontrollen (`checkBlank`) venter, mens siden er skjult, så en god kopi ikke kasseres, bare fordi skærmen var slukket.
 - **Fejlfinding på telefonen:** fanen Tur → "Kortdiagnose" viser appversion (`APPV` i `app.js`, skal matche `VERSION` i `sw.js`), kortets tilstand (local/remote), antal tegnede kortlag, læsninger/fejl i den lokale kopi og grafikkort. Tjek versionen først.
 - Kortets udseende kan sættes til Automatisk/Lys/Mørk i Tur. Hvis det mørke kort ikke tegner noget, skifter appen én gang til lyst.
 - Hold `APPV` i `js/app.js` og `VERSION` i `sw.js` ens, når du hæver versionen.
