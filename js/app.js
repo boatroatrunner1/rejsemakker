@@ -22,7 +22,7 @@ let CITY={},P=[],PB={},map=null,mapMode='none',gps=null,gpsWatch=0,markers={},ho
 const sel={tab:'map',cat:'all',q:'',sort:'match',day:null,pid:null,heat:0,free:0,indoor:0,gem:0,open:0};
 /* ---------- gem ---------- */
 let saveT;function save(){S.ts=Date.now();clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('rm-state',JSON.stringify(S))}catch(e){}},300)}
-const APPV='rm-v15';
+const APPV='rm-v16';
 let _db=null;
 const idb=()=>_db||(_db=new Promise((res,rej)=>{const r=indexedDB.open('rm-db',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('blobs');d.createObjectStore('tickets',{keyPath:'id'})};r.onsuccess=()=>{const d=r.result;d.onclose=()=>{_db=null};d.onversionchange=()=>{d.close();_db=null};res(d)};r.onerror=()=>{_db=null;rej(r.error)}}));
 const idbOp=async(store,mode,fn)=>{const d=await idb();return new Promise((res,rej)=>{const tx=d.transaction(store,mode),st=tx.objectStore(store),rq=fn(st);tx.oncomplete=()=>res(rq&&rq.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('Lageret afbrød (måske for lidt plads)'))})};
@@ -281,16 +281,20 @@ function sched(d){const pl=S.plan[d]||{},ov=pl.ov||{},w=dayWin(d);const start=pl
 function generate(only){const nD=S.days,cap=[3,5,7][S.tempo-1];
  /* når kun én dag laves, må den ikke bruge steder fra de andre dage */
  const taken=new Set(only==null?[]:S.plan.flatMap((x,i)=>i===only?[]:x.items));let avail=P.filter(p=>S.prio[p.id]!==-1&&!S.done[p.id]&&!taken.has(p.id)&&fits(p));
- let acts=avail.filter(p=>p.c!=='food'&&p.c!=='night').sort((a,b)=>wt(b)-wt(a)),foods=avail.filter(p=>p.c==='food');const plan=[];const budU=S.budget/S.rate;
+ /* kun steder med eget skøn (håndlavede) er hovedaktivitet; OSM-steder kun som sidestop (undtagen dem, du selv har valgt som 🔥) */
+ const isMain=p=>p.src!=='osm'||S.prio[p.id]===3;
+ let acts=avail.filter(p=>p.c!=='food'&&p.c!=='night'&&isMain(p)).sort((a,b)=>wt(b)-wt(a)),foods=avail.filter(p=>p.c==='food'&&isMain(p));const sides=avail.filter(p=>!isMain(p)&&p.c!=='food'&&p.c!=='night').sort((a,b)=>wt(b)-wt(a));const plan=[];const budU=S.budget/S.rate;
  for(let d=0;d<nD;d++){if(only!=null&&d!==only){plan.push(S.plan[d]);continue}const w=dayWin(d),cal=w.e-w.s,dow=dOf(d).getDay();const items=[];const ok=acts.filter(p=>!(p.cl||[]).includes(dow));if(!ok.length||cal<120){plan.push({items:[],auto:1});continue}
   const meal=cal>=480?120:cal>=300?60:0;let used=0,cost=0;const add=p=>{items.push(p);acts=acts.filter(x=>x!==p);if(!p.ev)used+=p.min*tf()+15;cost+=(p.usd||0)*pax()};
   add(ok.find(p=>!p.ev)||ok[0]);
   while(items.length<cap){const cen={la:items.reduce((a,p)=>a+p.la,0)/items.length,lo:items.reduce((a,p)=>a+p.lo,0)/items.length};let best=null,bs=1e9;
    acts.forEach(p=>{if((p.cl||[]).includes(dow))return;if(p.ev){if(items.some(x=>x.ev)||cal<420)return}else if(used+p.min*tf()+15>cal-meal)return;const must=S.prio[p.id]===3;if(!must&&cost+(p.usd||0)*pax()>budU*1.3)return;const dk=km(cen,p);if(dk>4.5&&!must)return;const s=dk-wt(p)/60;if(s<bs){bs=s;best=p}});if(!best)break;add(best)}
   const shw=items.find(x=>x.ev);let pos=S.hotel,left=items.filter(x=>x!==shw),ord=[];while(left.length){left.sort((a,b)=>km(pos,a)-km(pos,b));const n=left.shift();ord.push(n);pos=n}
+  /* højst ét sidestop pr. dag: ligger højst 400 m fra en hovedaktivitet den dag, tager ca. 20 min */
+  const ov={};if(ord.length&&used+35<=cal-meal){const sd=sides.find(p=>!(p.cl||[]).includes(dow)&&ord.some(x=>km(x,p)<=.4));if(sd){const k=ord.reduce((b,x,i)=>km(x,sd)<km(ord[b],sd)?i:b,0);ord.splice(k+1,0,sd);ov[sd.id]={min:20};sides.splice(sides.indexOf(sd),1)}}
   if(meal>=60&&ord.length){const pick=(an,cst)=>{let b=null,bs=1e9;foods.forEach(f=>{if((f.cl||[]).includes(dow))return;if((f.usd||0)*pax()>cst*1.6&&S.prio[f.id]!==3)return;const s=km(an,f)-wt(f)/60;if(s<bs){bs=s;b=f}});if(b)foods=foods.filter(x=>x!==b);return b};
    const lunch=pick(ord[Math.floor((ord.length-1)/2)],budU/3);const dinner=meal>=120?pick(ord[ord.length-1],budU/2.5):null;if(lunch)ord.splice(Math.ceil(ord.length/2),0,lunch);if(dinner)ord.push(dinner)}
-  if(shw)ord.push(shw);plan.push({items:ord.map(p=>p.id),auto:1})}
+  if(shw)ord.push(shw);plan.push({items:ord.map(p=>p.id),auto:1,ov})}
  S.plan=plan;const placed=new Set(plan.flatMap(d=>d.items));const miss=only==null?P.filter(p=>S.prio[p.id]>=2&&!placed.has(p.id)&&!S.done[p.id]):[];save();
  if(only!=null){planOpen=only;sel.day=only}else{planOpen=null;sel.day=null}refreshMap();renderPlan();renderHome();
  const used=plan.reduce((a,d)=>a+d.items.length,0);
@@ -304,12 +308,13 @@ function dayName(i){const p=S.plan[i]||{},r=p.rid&&routeById(p.rid);return r?t(r
 const flightNote=i=>i===0&&S.fl.out.date?t('Ankomstdag'):i===S.days-1?t('Hjemrejsedag'):'';
 const emptyButtons=i=>`<div class="three"><button class="btn gold" data-a="pready" data-d="${i}">${t('Færdig dag')}</button><button class="btn" data-a="pauto" data-d="${i}">${t('Automatisk')}</button><button class="btn" data-a="pself" data-d="${i}">${t('Tilføj selv')}</button></div>`;
 function dots(rows){const a=rows[0].s,z=Math.max(rows[rows.length-1].e,a+1);return`<div class="dots" aria-hidden="true">${rows.map(r=>`<i style="left:${Math.round((r.s-a)/(z-a)*100)}%;background:${CATS[r.p.c].c}"></i>`).join('')}</div>`}
+const unknownPrice=rows=>rows.filter(r=>r.p.usd==null).length;
 function dayCard(i){const sc=sched(i),it=sc.rows,note=flightNote(i),head=`<div class="small mut">${dayLabel(i)}${note?' · '+note:''}</div>`;
  if(!it.length)return`<div class="card day" id="day${i}">${head}${emptyButtons(i)}</div>`;
  const cu=dkk(sc.cost),over=Math.max(0,cu-S.budget),dear=over&&dearest(it.map(r=>r.p)),dow=dOf(i).getDay(),shut=it.filter(r=>(r.p.cl||[]).includes(dow)).length;
  return`<div class="card day filled" id="day${i}" data-a="popen" data-d="${i}" role="button" tabindex="0">${head}<div class="row sp"><b class="dname">${esc(dayName(i))}</b><span class="mut" aria-hidden="true">›</span></div>
  <div class="small">${it.length} ${t('stop')} · ${t('ca. {x} timer',{x:hours(sc.end-it[0].s)})} · ${t('ca. {x} kr.',{x:cu})+' '+forN()}</div>${dots(it)}
- <div class="row sp wrap">${budgetTag(over)}${shut?`<span class="rst bad">⚠️ ${t('{n} stop har lukket',{n:shut})}</span>`:''}</div>${dear?`<button class="btn s" data-a="rmexp" data-d="${i}" data-id="${dear.id}">${t('Fjern dyreste stop')} (${esc(short(dear))})</button>`:''}</div>`}
+ <div class="row sp wrap">${budgetTag(over)}${shut?`<span class="rst bad">⚠️ ${t('{n} stop har lukket',{n:shut})}</span>`:''}</div>${unknownPrice(it)?`<div class="small mut">${t('{n} sted(er) uden kendt pris er ikke med i beløbet',{n:unknownPrice(it)})}</div>`:''}${dear?`<button class="btn s" data-a="rmexp" data-d="${i}" data-id="${dear.id}">${t('Fjern dyreste stop')} (${esc(short(dear))})</button>`:''}</div>`}
 function renderPlan(){const el=$('#v-plan');if(planOpen!=null&&planOpen>=S.days)planOpen=null;
  if(planOpen!=null){renderDay(el,planOpen);return}
  const all=Array.from({length:S.days},(_,i)=>sched(i)),used=all.filter(x=>x.rows.length),planned=used.reduce((a,x)=>a+dkk(x.cost),0),bud=S.budget*S.days,pc=Math.min(100,Math.round(planned/Math.max(bud,1)*100));
@@ -320,11 +325,11 @@ function renderPlan(){const el=$('#v-plan');if(planOpen!=null&&planOpen>=S.days)
 function renderDay(el,dI){const d=dOf(dI),sc=sched(dI),it=sc.rows,cu=dkk(sc.cost),over=Math.max(0,cu-S.budget),pc=Math.min(100,Math.round(cu/Math.max(S.budget,1)*100)),dear=over&&dearest(it.map(r=>r.p)),note=flightNote(dI);
  let h=`<button class="btn back" data-a="pback">${ICON.back} ${t('Alle dage')}</button><h2>${dayLabel(dI)}</h2>`;
  if(!it.length){el.innerHTML=h+`<div class="card">${note?`<div class="small mut">${note}</div>`:''}<p class="mut">${t('Ingen stop endnu.')}</p>${emptyButtons(dI)}</div>`;return}
- h+=`<div class="card"><div class="row sp"><b style="font-size:16px">${esc(dayName(dI))}</b><span class="small mut">${fm(it[0].s)}–${fm(sc.end)}</span></div><div class="bar ${over?'over':''}"><i style="width:${pc}%"></i></div><div class="small">${cu} kr. ${t('af')} ${S.budget} kr. · ${t('gåafstand ca.')} ${km1(sc.walk)} km${note?' · '+note:''}</div><div style="margin-top:6px">${budgetTag(over)}</div>${dear?`<button class="btn s" data-a="rmexp" data-d="${dI}" data-id="${dear.id}" style="margin-top:6px">${t('Fjern dyreste stop')} (${esc(short(dear))})</button>`:''}</div>
+ h+=`<div class="card"><div class="row sp"><b style="font-size:16px">${esc(dayName(dI))}</b><span class="small mut">${fm(it[0].s)}–${fm(sc.end)}</span></div><div class="bar ${over?'over':''}"><i style="width:${pc}%"></i></div>${unknownPrice(it)?`<div class="small mut" style="margin-bottom:4px">${t('{n} sted(er) uden kendt pris er ikke med i beløbet',{n:unknownPrice(it)})}</div>`:''}<div class="small">${cu} kr. ${t('af')} ${S.budget} kr. · ${t('gåafstand ca.')} ${km1(sc.walk)} km${note?' · '+note:''}</div><div style="margin-top:6px">${budgetTag(over)}</div>${dear?`<button class="btn s" data-a="rmexp" data-d="${dI}" data-id="${dear.id}" style="margin-top:6px">${t('Fjern dyreste stop')} (${esc(short(dear))})</button>`:''}</div>
  <div class="row g8 wrap" style="margin-bottom:8px"><button class="btn s" data-a="fitday">${t('Vis dagen på kortet')}</button><a class="btn s" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${S.hotel.la},${S.hotel.lo}&destination=${it[it.length-1].p.la},${it[it.length-1].p.lo}&waypoints=${it.slice(0,-1).slice(0,9).map(r=>r.p.la+','+r.p.lo).join('%7C')}&travelmode=walking">${t('Hele dagen i Google Maps')} ↗</a></div><div class="tl">`;
  it.forEach((r,i)=>{const p=r.p,c=CATS[p.c],ic=LEGI[r.l.m],shut=(p.cl||[]).includes(d.getDay());
   h+=`<div class="leg"><span>${ic} ${r.l.min} min · ${km1(r.l.km)} km</span><a target="_blank" rel="noopener" href="${mapsLink(r.from,p,MODEG[r.l.m])}">${t('Rute')} ↗</a></div>
-  <div class="stop"><div class="tm">${fm(r.s)}<small>${fm(r.e)}</small></div><div class="bd"><div class="pl" style="margin:0" data-a="open" data-id="${p.id}"><div class="em" style="background:${c.c}">${c.e}</div><div class="tx"><div class="nm">${i+1}. ${esc(p.n)}</div><div class="meta">${p.usd?`<span class="badge">${dkk(p.usd*pax())} kr.</span>`:p.usd===0?`<span class="badge free">${t('Gratis')}</span>`:''}<span class="badge">⏱ ${dur(r.e-r.s)}</span>${shut?`<span class="badge cl">⚠️ ${t('Lukket {d}',{d:WDL[d.getDay()]})}</span>`:''}</div></div></div>
+  <div class="stop"><div class="tm">${fm(r.s)}<small>${fm(r.e)}</small></div><div class="bd"><div class="pl" style="margin:0" data-a="open" data-id="${p.id}"><div class="em" style="background:${c.c}">${c.e}</div><div class="tx"><div class="nm">${i+1}. ${esc(p.n)}</div><div class="meta">${p.usd?`<span class="badge">${dkk(p.usd*pax())} kr.</span>`:p.usd===0?`<span class="badge free">${t('Gratis')}</span>`:`<span class="badge">${t('Pris ukendt')}</span>`}<span class="badge">⏱ ${dur(r.e-r.s)}</span>${shut?`<span class="badge cl">⚠️ ${t('Lukket {d}',{d:WDL[d.getDay()]})}</span>`:''}</div></div></div>
   <div class="row g8 moves"><button class="ic" data-a="mv" data-i="${i}" data-dir="-1" aria-label="${t('Flyt op')}">▲</button><button class="ic" data-a="mv" data-i="${i}" data-dir="1" aria-label="${t('Flyt ned')}">▼</button><button class="ic" data-a="rm" data-i="${i}" aria-label="${t('Fjern stop')}">✕</button></div></div></div>`});
  el.innerHTML=h+`</div><div class="row g8 wrap" style="margin-top:6px"><button class="btn pri" data-a="addpick">＋ ${t('Tilføj sted')}</button><button class="btn" data-a="pclear" data-d="${dI}">${t('Ryd dagen')}</button></div>`}
 function addPickSheet(d){const used=new Set(S.plan.flatMap(x=>x.items));const l=P.filter(p=>S.prio[p.id]!==-1&&!used.has(p.id)&&!S.done[p.id]&&fits(p)).sort((a,b)=>wt(b)-wt(a)).slice(0,14);
