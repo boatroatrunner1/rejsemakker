@@ -209,3 +209,9 @@ nav button em{font-style:normal}
 @media(prefers-color-scheme:dark){.next a.btn.pri{color:var(--navy)}}
 .quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.quick .btn{min-height:52px}
 .line-tl{padding:4px 12px}.tlr{display:flex;gap:10px;align-items:center;width:100%;min-height:52px;border:0;background:none;text-align:left;cursor:pointer;padding:6px 0}.tlr b{width:44px;flex:none}.tlr i{width:12px;height:12px;border-radius:50%;flex:none}.tlr span{flex:1;min-width:0}.tlr small{display:block;color:var(--mut)}
+/* rejsende */
+.paxrow{min-height:52px;gap:10px}.paxrow select{width:150px;min-height:44px}.paxrow label{margin:0}.paxrow .ic{width:44px;height:44px;font-size:22px}.paxn{min-width:28px;text-align:center;font-size:18px}
+/* infoboks */
+#peek{max-height:46%;overflow:auto}.pdesc{margin:6px 0;line-height:1.4;font-size:14px}
+.istats{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;margin:6px 0;color:var(--mut)}.istats span:first-child{color:var(--ink);font-weight:700}
+#peek .btn,#sheet .btn,#peek select{min-height:44px}#peek .seg button{min-height:44px}
