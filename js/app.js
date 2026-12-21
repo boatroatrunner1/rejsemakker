@@ -22,7 +22,7 @@ let CITY={},P=[],PB={},map=null,mapMode='none',gps=null,gpsWatch=0,markers={},ho
 const sel={tab:'map',cat:'all',q:'',sort:'match',day:null,pid:null,heat:0,free:0,indoor:0,gem:0,open:0};
 /* ---------- gem ---------- */
 let saveT;function save(){S.ts=Date.now();clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('rm-state',JSON.stringify(S))}catch(e){}},300)}
-const APPV='rm-v18';
+const APPV='rm-v19';
 let _db=null;
 const idb=()=>_db||(_db=new Promise((res,rej)=>{const r=indexedDB.open('rm-db',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('blobs');d.createObjectStore('tickets',{keyPath:'id'})};r.onsuccess=()=>{const d=r.result;d.onclose=()=>{_db=null};d.onversionchange=()=>{d.close();_db=null};res(d)};r.onerror=()=>{_db=null;rej(r.error)}}));
 const idbOp=async(store,mode,fn)=>{const d=await idb();return new Promise((res,rej)=>{const tx=d.transaction(store,mode),st=tx.objectStore(store),rq=fn(st);tx.oncomplete=()=>res(rq&&rq.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('Lageret afbrød (måske for lidt plads)'))})};
@@ -287,12 +287,12 @@ function generate(only){const nD=S.days,totalCap=[5,6,7][S.tempo-1];
  /* steder markeret 'ikke som forslag' (data/<by>/nosuggest.json) foreslås aldrig, med mindre du selv har valgt dem som 🔥 */
  avail=avail.filter(p=>!p.ns||S.prio[p.id]===3);
  let acts=avail.filter(p=>p.c!=='food'&&p.c!=='night'&&isMain(p)).sort((a,b)=>wt(b)-wt(a)),foods=avail.filter(p=>p.c==='food'&&isMain(p));const sides=avail.filter(p=>!isMain(p)&&p.c!=='food'&&p.c!=='night').sort((a,b)=>wt(b)-wt(a));const plan=[];const budU=S.budget/S.rate;
- for(let d=0;d<nD;d++){if(only!=null&&d!==only){plan.push(S.plan[d]);continue}const w=dayWin(d),cal=w.e-w.s,dow=dOf(d).getDay();const items=[];const ok=acts.filter(p=>!(p.cl||[]).includes(dow));if(!ok.length||cal<120){plan.push({items:[],auto:1});continue}
+ for(let d=0;d<nD;d++){if(only!=null&&d!==only){plan.push(S.plan[d]);continue}const w=dayWin(d),cal=w.e-w.s,dow=dOf(d).getDay();const items=[];const noShow=d===0,ok=acts.filter(p=>!(p.cl||[]).includes(dow)&&!(noShow&&(p.ev||p.c==='shows')));if(!ok.length||cal<120){plan.push({items:[],auto:1});continue}
   const meal=cal>=480?120:cal>=300?60:0;let used=0,cost=0;const add=p=>{items.push(p);acts=acts.filter(x=>x!==p);if(!p.ev)used+=p.min*tf()+15;cost+=(p.usd||0)*pax()};
   add(ok.find(p=>!p.ev)||ok[0]);
   const cap=Math.max(1,totalCap-(meal>=120?2:meal>=60?1:0)-1);
   while(items.length<cap){const cen={la:items.reduce((a,p)=>a+p.la,0)/items.length,lo:items.reduce((a,p)=>a+p.lo,0)/items.length};let best=null,bs=1e9;
-   acts.forEach(p=>{if((p.cl||[]).includes(dow))return;if(p.ev){if(items.some(x=>x.ev)||cal<420)return}else if(used+p.min*tf()+15>cal-meal)return;const must=S.prio[p.id]===3;if(!must&&cost+(p.usd||0)*pax()>budU*1.3)return;const dk=km(cen,p);if(dk>4.5&&!must)return;const s=dk-wt(p)/60;if(s<bs){bs=s;best=p}});if(!best)break;add(best)}
+   acts.forEach(p=>{if((p.cl||[]).includes(dow))return;if(noShow&&(p.ev||p.c==='shows'))return;if(p.ev){if(items.some(x=>x.ev)||cal<420)return}else if(used+p.min*tf()+15>cal-meal)return;const must=S.prio[p.id]===3;if(!must&&cost+(p.usd||0)*pax()>budU*1.3)return;const dk=km(cen,p);if(dk>4.5&&!must)return;const s=dk-wt(p)/60;if(s<bs){bs=s;best=p}});if(!best)break;add(best)}
   const shw=items.find(x=>x.ev);let pos=S.hotel,left=items.filter(x=>x!==shw),ord=[];while(left.length){left.sort((a,b)=>km(pos,a)-km(pos,b));const n=left.shift();ord.push(n);pos=n}
   /* højst ét sidestop pr. dag: ligger højst 400 m fra en hovedaktivitet den dag, tager ca. 20 min */
   const ov={};if(ord.length&&used+35<=cal-meal){const sd=sides.find(p=>!(p.cl||[]).includes(dow)&&ord.some(x=>km(x,p)<=.4));if(sd){const k=ord.reduce((b,x,i)=>km(x,sd)<km(ord[b],sd)?i:b,0);ord.splice(k+1,0,sd);ov[sd.id]={min:20};sides.splice(sides.indexOf(sd),1)}}
