@@ -215,3 +215,7 @@ nav button em{font-style:normal}
 #peek{max-height:46%;overflow:auto}.pdesc{margin:6px 0;line-height:1.4;font-size:14px}
 .istats{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;margin:6px 0;color:var(--mut)}.istats span:first-child{color:var(--ink);font-weight:700}
 #peek .btn,#sheet .btn,#peek select{min-height:44px}#peek .seg button{min-height:44px}
+/* v25: større trykflader og skrift */
+.stop .tm small{font-size:13px}.rst{font-size:13px}
+.grab{height:44px}
+#sheet input:not([type=range]),#sheet select,#panel select{min-height:44px}#sheet .seg button,#panel .seg button{min-height:44px}
