@@ -2,22 +2,169 @@
  "_info": "Priser i USD pr. person, tjekket mod stedernes egne officielle sider. status: 'bekræftet' = læst på stedets egen side; 'delvist' = fra stedets egen side, men kun 'fra-pris'/interval eller fundet via søgeresultat fra stedets domæne (ikke læst direkte); steder uden post her har kun mit gamle skøn (ikke bekræftet). adult = voksenpris. child = {fra, til, usd} børnepris for aldre fra..til. fri = børn til og med denne alder er gratis. Studie-/seniorrabat er ikke regnet med.",
  "checked": "2026-12-21",
  "places": {
-  "whitney": {"adult": 30, "fri": 25, "status": "bekræftet", "src": "https://whitney.org/visit", "note": "25 år og under gratis. Senior/student 24 USD. Gratis fredag aften 17-22 og anden søndag i måneden."},
-  "bronxzoo": {"adult": 28.95, "child": {"fra": 3, "til": 12, "usd": 20.95}, "fri": 2, "status": "bekræftet", "src": "https://bronxzoo.com/tickets", "note": "Vinterpris (nov-marts, til 25. marts 2027). Senior 26,95. Parkering og Holiday Lights er ekstra."},
-  "cpzoo": {"adult": 22.95, "child": {"fra": 3, "til": 12, "usd": 16.95}, "fri": 2, "status": "bekræftet", "src": "https://centralparkzoo.com/tickets", "note": "Senior 18,95."},
-  "nyaq": {"adult": 29.95, "child": {"fra": 3, "til": 12, "usd": 25.95}, "fri": 2, "status": "bekræftet", "src": "https://nyaquarium.com/tickets", "note": "Off-peak-pris. Peak: voksen 32,95, barn 27,95. Siden siger ikke, hvilke datoer der er peak."},
-  "intrepid": {"adult": 38, "child": {"fra": 5, "til": 12, "usd": 28}, "fri": 4, "status": "bekræftet", "src": "https://intrepidmuseum.org/plan-your-visit/visitor-information/tickets", "note": "Senior/student 36. Veteraner gratis. Særudstillinger er ekstra."},
-  "wtc": {"adult": 30, "fri": 6, "status": "delvist", "src": "https://www.911memorial.org/visit-museum-1", "note": "Siden viser kun et interval, 24-36 USD (30 er midten). Børn til og med 6 år gratis, men skal have billet. Gratis mandag 17:30-19."},
-  "wollman": {"adult": 28, "child": {"fra": 4, "til": 12, "usd": 12}, "fri": 3, "status": "delvist", "src": "https://wollmanrinknyc.com/plan/", "note": "Voksenpris afhænger af dagen: 16 (off-peak), 28 (peak), 40 (prime). 28 er et gæt midt imellem. Leje af skøjter 12 USD er ikke med. Åben til 16. marts 2027."},
-  "radiocity": {"adult": 45, "child": {"fra": 0, "til": 12, "usd": 40}, "status": "delvist", "src": "https://www.msg.com/guided-tours/new-york-city-tours/radio-city-music-hall-tour", "note": "Interval 44-46 voksen og 39-41 barn (12 og under), inkl. 5 USD gebyr. Gratis-alder ikke oplyst."},
-  "apollo": {"adult": 17, "status": "delvist", "src": "https://www.apollotheater.org/tours", "note": "Prisen er for rundvisningen (kun man/ons/lør, skal bookes). Børnepris ikke oplyst."},
-  "esb": {"adult": 46, "status": "delvist", "src": "https://www.esbnyc.com/buy-tickets/86th-floor-observation-deck", "note": "'Fra'-pris for 86. etage. Børnepris og gratis-alder ikke oplyst på siden."},
-  "owo": {"adult": 54, "status": "delvist", "src": "https://www.oneworldobservatory.com/buy-tickets/", "note": "'Fra'-pris, plus 3,50 USD gebyr pr. billet. Børnepris ikke oplyst."},
-  "edge": {"adult": 44, "status": "delvist", "src": "https://www.edgenyc.com/", "note": "'Fra'-pris. Advance Saver fra 36 (book 14+ dage før). Børnepris ikke oplyst."},
-  "met": {"adult": 30, "fri": 11, "status": "delvist", "src": "https://www.metmuseum.org/plan-your-visit", "note": "Fra søgeresultat fra metmuseum.org, siden selv kunne ikke læses. Senior 22, student 17. Børn gratis (under 12; kilderne er uenige om 12 eller under)."},
-  "moma": {"adult": 30, "fri": 16, "status": "delvist", "src": "https://www.moma.org/visit/", "note": "Fra søgeresultat fra moma.org, siden selv kunne ikke læses. Senior 22, student 17. Børn 16 og under gratis (kræver billet)."},
-  "amnh": {"adult": 37, "child": {"fra": 3, "til": 12, "usd": 22}, "fri": 2, "status": "delvist", "src": "https://www.amnh.org/plan-your-visit", "note": "Fra søgeresultat fra amnh.org, siden selv kunne ikke læses. Kilderne er uenige (en gammel PDF siger 30/18). Særudstillinger er ekstra."},
-  "totr": {"adult": 42, "child": {"fra": 6, "til": 12, "usd": 34}, "status": "delvist", "src": "https://www.rockefellercenter.com/tickets/top-of-the-rock-observation-deck/", "note": "Fra søgeresultat fra rockefellercenter.com. Kilderne er uenige (40 eller 42 for voksen). Gratis-alder ikke oplyst."}
+  "whitney": {
+   "adult": 30,
+   "fri": 25,
+   "status": "bekræftet",
+   "src": "https://whitney.org/visit",
+   "note": "25 år og under gratis. Senior/student 24 USD. Gratis fredag aften 17-22 og anden søndag i måneden."
+  },
+  "bronxzoo": {
+   "adult": 28.95,
+   "child": {
+    "fra": 3,
+    "til": 12,
+    "usd": 20.95
+   },
+   "fri": 2,
+   "status": "bekræftet",
+   "src": "https://bronxzoo.com/tickets",
+   "note": "Vinterpris (nov-marts, til 25. marts 2027). Senior 26,95. Parkering og Holiday Lights er ekstra."
+  },
+  "cpzoo": {
+   "adult": 22.95,
+   "child": {
+    "fra": 3,
+    "til": 12,
+    "usd": 16.95
+   },
+   "fri": 2,
+   "status": "bekræftet",
+   "src": "https://centralparkzoo.com/tickets",
+   "note": "Senior 18,95."
+  },
+  "nyaq": {
+   "adult": 29.95,
+   "child": {
+    "fra": 3,
+    "til": 12,
+    "usd": 25.95
+   },
+   "fri": 2,
+   "status": "bekræftet",
+   "src": "https://nyaquarium.com/tickets",
+   "note": "Off-peak-pris. Peak: voksen 32,95, barn 27,95. Siden siger ikke, hvilke datoer der er peak."
+  },
+  "intrepid": {
+   "adult": 38,
+   "child": {
+    "fra": 5,
+    "til": 12,
+    "usd": 28
+   },
+   "fri": 4,
+   "status": "bekræftet",
+   "src": "https://intrepidmuseum.org/plan-your-visit/visitor-information/tickets",
+   "note": "Senior/student 36. Veteraner gratis. Særudstillinger er ekstra."
+  },
+  "wtc": {
+   "adult": 30,
+   "fri": 6,
+   "status": "delvist",
+   "src": "https://www.911memorial.org/visit-museum-1",
+   "note": "Siden viser kun et interval, 24-36 USD (30 er midten). Børn til og med 6 år gratis, men skal have billet. Gratis mandag 17:30-19."
+  },
+  "wollman": {
+   "adult": 28,
+   "child": {
+    "fra": 4,
+    "til": 12,
+    "usd": 12
+   },
+   "fri": 3,
+   "status": "delvist",
+   "src": "https://wollmanrinknyc.com/plan/",
+   "note": "Voksenpris afhænger af dagen: 16 (off-peak), 28 (peak), 40 (prime). 28 er et gæt midt imellem. Leje af skøjter 12 USD er ikke med. Åben til 16. marts 2027."
+  },
+  "radiocity": {
+   "adult": 45,
+   "child": {
+    "fra": 0,
+    "til": 12,
+    "usd": 40
+   },
+   "status": "delvist",
+   "src": "https://www.msg.com/guided-tours/new-york-city-tours/radio-city-music-hall-tour",
+   "note": "Interval 44-46 voksen og 39-41 barn (12 og under), inkl. 5 USD gebyr. Gratis-alder ikke oplyst."
+  },
+  "apollo": {
+   "adult": 17,
+   "status": "delvist",
+   "src": "https://www.apollotheater.org/tours",
+   "note": "Prisen er for rundvisningen (kun man/ons/lør, skal bookes). Børnepris ikke oplyst."
+  },
+  "esb": {
+   "adult": 46,
+   "status": "delvist",
+   "src": "https://www.esbnyc.com/buy-tickets/86th-floor-observation-deck",
+   "note": "'Fra'-pris for 86. etage. Børnepris og gratis-alder ikke oplyst på siden."
+  },
+  "owo": {
+   "adult": 54,
+   "status": "delvist",
+   "src": "https://www.oneworldobservatory.com/buy-tickets/",
+   "note": "'Fra'-pris, plus 3,50 USD gebyr pr. billet. Børnepris ikke oplyst."
+  },
+  "edge": {
+   "adult": 44,
+   "status": "delvist",
+   "src": "https://www.edgenyc.com/",
+   "note": "'Fra'-pris. Advance Saver fra 36 (book 14+ dage før). Børnepris ikke oplyst."
+  },
+  "met": {
+   "adult": 30,
+   "fri": 11,
+   "status": "delvist",
+   "src": "https://www.metmuseum.org/plan-your-visit",
+   "note": "Fra søgeresultat fra metmuseum.org, siden selv kunne ikke læses. Senior 22, student 17. Børn gratis (under 12; kilderne er uenige om 12 eller under)."
+  },
+  "moma": {
+   "adult": 30,
+   "fri": 16,
+   "status": "delvist",
+   "src": "https://www.moma.org/visit/",
+   "note": "Fra søgeresultat fra moma.org, siden selv kunne ikke læses. Senior 22, student 17. Børn 16 og under gratis (kræver billet)."
+  },
+  "amnh": {
+   "adult": 37,
+   "child": {
+    "fra": 3,
+    "til": 12,
+    "usd": 22
+   },
+   "fri": 2,
+   "status": "delvist",
+   "src": "https://www.amnh.org/plan-your-visit",
+   "note": "Fra søgeresultat fra amnh.org, siden selv kunne ikke læses. Kilderne er uenige (en gammel PDF siger 30/18). Særudstillinger er ekstra."
+  },
+  "totr": {
+   "adult": 42,
+   "child": {
+    "fra": 6,
+    "til": 12,
+    "usd": 34
+   },
+   "status": "delvist",
+   "src": "https://www.rockefellercenter.com/tickets/top-of-the-rock-observation-deck/",
+   "note": "Fra søgeresultat fra rockefellercenter.com. Kilderne er uenige (40 eller 42 for voksen). Gratis-alder ikke oplyst."
+  },
+  "nysci": {
+   "adult": 22,
+   "child": {
+    "fra": 0,
+    "til": 17,
+    "usd": 19
+   },
+   "status": "bekræftet",
+   "src": "https://tickets.nysci.org/",
+   "note": "Børn 2-17 år 19 USD, voksen 22 USD. Gratis fredag kl. 14-17. Under 2 år er ikke bekræftet gratis (regnet som børnepris). Mini-golf og 3D-film er ekstra."
+  },
+  "brink": {
+   "adult": 19,
+   "status": "delvist",
+   "src": "https://bryantpark.org/activities/the-rink",
+   "note": "Adgang er gratis. Prisen er leje af skøjter, fra ca. 19 USD uden for spidstid (op til ca. 64 USD i spidstid). Åbent til 28. feb. 2027. Fundet via søgeresultat fra stedets egen side."
+  }
  },
  "ikke_bekræftet": {
   "liberty": "Statue City Cruises viser ingen priser på de sider, der kunne læses. Mit skøn bruges.",
@@ -37,6 +184,7 @@
   "msg": "Varierer med kamp/koncert.",
   "barclays": "Varierer med kamp/koncert.",
   "jazz": "Varierer fra klub til klub.",
-  "rooftop": "Varierer fra bar til bar."
+  "rooftop": "Varierer fra bar til bar.",
+  "circleline": "Siden viste ingen priser. Mit skøn (45 USD) bruges. Tirsdage kan være billigere."
  }
 }
