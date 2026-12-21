@@ -24,7 +24,7 @@ let CITY={},P=[],PB={},map=null,mapMode='none',gps=null,gpsWatch=0,markers={},ho
 const sel={tab:'map',cat:'all',q:'',sort:'match',day:null,pid:null,heat:0,free:0,indoor:0,gem:0,open:0};
 /* ---------- gem ---------- */
 let saveT;function save(){S.ts=Date.now();clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('rm-state',JSON.stringify(S))}catch(e){}},300)}
-const APPV='rm-v23';
+const APPV='rm-v24';
 let _db=null;
 const idb=()=>_db||(_db=new Promise((res,rej)=>{const r=indexedDB.open('rm-db',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('blobs');d.createObjectStore('tickets',{keyPath:'id'})};r.onsuccess=()=>{const d=r.result;d.onclose=()=>{_db=null};d.onversionchange=()=>{d.close();_db=null};res(d)};r.onerror=()=>{_db=null;rej(r.error)}}));
 const idbOp=async(store,mode,fn)=>{const d=await idb();return new Promise((res,rej)=>{const tx=d.transaction(store,mode),st=tx.objectStore(store),rq=fn(st);tx.oncomplete=()=>res(rq&&rq.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('Lageret afbrød (måske for lidt plads)'))})};
