@@ -16,13 +16,15 @@ function merge(b,o){const r=clone(b);if(o)for(const k in o){if(o[k]&&typeof o[k]
 let S;try{S=merge(DEF,JSON.parse(localStorage.getItem('rm-state')))}catch(e){S=clone(DEF)}
 /* de rejsende: én plads pr. person, alder eller null */
 const pax=()=>Math.max(1,(S.pax||[]).length);
+/* pris i USD for hele selskabet: hver rejsende efter alder (børnepris/gratis, hvor stedet har det) */
+const cost$=p=>{if(!p.usd)return 0;const r=p.pr;if(!r)return p.usd*pax();return S.pax.reduce((a,age)=>{if(age==null)return a+r.adult;if(r.fri!=null&&age<=r.fri)return a;if(r.child&&age>=r.child.fra&&age<=r.child.til)return a+r.child.usd;return a+r.adult},0)};
 const forN=()=>pax()===1?t('for én'):pax()===2?t('for to'):t('for {n}',{n:pax()});
-let LINKS={};
+let LINKS={},PRICES={};
 let CITY={},P=[],PB={},map=null,mapMode='none',gps=null,gpsWatch=0,markers={},hotelMk=null,gpsMk=null,tileInfo=null,placing=0,mapReady=false,deferredInstall=null;
 const sel={tab:'map',cat:'all',q:'',sort:'match',day:null,pid:null,heat:0,free:0,indoor:0,gem:0,open:0};
 /* ---------- gem ---------- */
 let saveT;function save(){S.ts=Date.now();clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('rm-state',JSON.stringify(S))}catch(e){}},300)}
-const APPV='rm-v19';
+const APPV='rm-v20';
 let _db=null;
 const idb=()=>_db||(_db=new Promise((res,rej)=>{const r=indexedDB.open('rm-db',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('blobs');d.createObjectStore('tickets',{keyPath:'id'})};r.onsuccess=()=>{const d=r.result;d.onclose=()=>{_db=null};d.onversionchange=()=>{d.close();_db=null};res(d)};r.onerror=()=>{_db=null;rej(r.error)}}));
 const idbOp=async(store,mode,fn)=>{const d=await idb();return new Promise((res,rej)=>{const tx=d.transaction(store,mode),st=tx.objectStore(store),rq=fn(st);tx.oncomplete=()=>res(rq&&rq.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('Lageret afbrød (måske for lidt plads)'))})};
@@ -39,7 +41,7 @@ const dOf=i=>{const d=new Date(S.start+'T12:00:00');d.setDate(d.getDate()+i);ret
 const fd=d=>d.getDate()+'. '+MON[d.getMonth()];
 const km1=k=>(k<10?k.toFixed(1):Math.round(k)).toString().replace('.',',');
 const todayDow=()=>{try{return['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(new Date().toLocaleString('en-US',{timeZone:CITY.tz,weekday:'short'}))}catch(e){return new Date().getDay()}};
-const priceTxt=p=>p.usd==null?t('Pris ukendt'):p.usd===0?t('Gratis'):t('ca. {x} kr. pr. pers.',{x:dkk(p.usd)});
+const priceTxt=p=>p.usd==null?t('Pris ukendt'):p.usd===0?t('Gratis'):t(p.pr&&(p.pr.child||p.pr.fri!=null)?'ca. {x} kr. pr. voksen':'ca. {x} kr. pr. pers.',{x:dkk(p.usd)});
 function fits(p){const w=S.aud.who;if(!w)return true;if(!(p.a||'').includes(w))return false;if(w==='f'&&S.aud.ages.length){if(!p.k)return false;return S.aud.ages.some(i=>p.k[0]<=AGES[i][1]&&p.k[1]>=AGES[i][0])}return true}
 function score(p){const w=S.w,sum=(w.pop+w.price+w.dist+w.gem)||1,dk=km(ref(),p);const cp=p.pop/10,cr=p.usd==null?.5:p.usd===0?1:1-Math.min(p.usd,60)/60*.9,cd=1-Math.min(dk,8)/8,cg=p.g?1:0;return Math.round(100*(w.pop*cp+w.price*cr+w.dist*cd+w.gem*cg)/sum)}
 const wt=p=>(S.prio[p.id]>0?S.prio[p.id]:0)*30+score(p);
@@ -54,7 +56,9 @@ async function loadData(){const cities=await getJSON('data/cities.json');CITY=ci
  P=pl.map(p=>({...p,...(tx[p.id]||{})}));
  try{ROUTES=(await getJSON('data/'+S.city+'/routes.json')).routes||[]}catch(e){ROUTES=[]}
  try{LINKS=await getJSON('data/'+S.city+'/links.json')}catch(e){LINKS={}}
+ PRICES={};try{PRICES=await getJSON('data/'+S.city+'/prices.json')}catch(e){}
  try{const osm=await getJSON('data/'+S.city+'/places.osm.json');const ids=new Set(P.map(p=>p.id));osm.forEach(o=>{if(!ids.has(o.id)&&o.n)P.push({a:'cvfs',k:null,usd:null,min:60,pop:5,d:'',t:'',...o,src:'osm'})})}catch(e){}
+ try{const pp=(PRICES&&PRICES.places)||{};P.forEach(p=>{const q=pp[p.id];if(q){p.pr=q;p.usd=q.adult}})}catch(e){}
  try{const ns=(await getJSON('data/'+S.city+'/nosuggest.json')).ids||{};P.forEach(p=>{if(ns[p.id])p.ns=ns[p.id]})}catch(e){}
  P.forEach(p=>{PB[p.id]=p;if(!CATS[p.c])p.c='sights'});
  /* hjemrejsedagen skal med i planen (rettes kun én gang, derefter bestemmer brugeren selv antal dage) */
@@ -207,7 +211,7 @@ function sortSheet(){$('#sheetIn').innerHTML=`<div id="ssheet"><div class="row s
 /* vis de filtrerede steder på kortet */
 function placesOnMap(){rsel.id=null;sel.day=null;sel.pid=null;snap='min';setTab('map');refreshMap();const l=P.filter(passes);if(l.length&&l.length<P.length&&innerWidth<900)setTimeout(()=>fitPts(l,50),300)}
 /* kort linje og højst ét mærke; resten vises, når man trykker på stedet */
-function placeCard(p){const c=CATS[p.c],price=p.usd==null?t('Pris ukendt'):p.usd===0?t('Gratis'):dkk(p.usd)+' kr. '+t('pr. pers.');
+function placeCard(p){const c=CATS[p.c],price=p.usd==null?t('Pris ukendt'):p.usd===0?t('Gratis'):priceTxt(p);
  const mark=p.cl?`<span class="badge cl">${t('Lukket')} ${p.cl.map(i=>WD[i]).join(', ')}</span>`:p.g?`<span class="badge gem">${t('Skjult perle')}</span>`:p.in?`<span class="badge">${t('Indendørs')}</span>`:'';
  return`<div class="pl" data-a="open" data-id="${p.id}" style="${S.done[p.id]?'opacity:.5':''}"><div class="em" style="background:${c.c}">${c.e}</div><div class="tx"><div class="nm">${esc(p.n)}</div><div class="line">${price} · ${dur(p.min)} · ${km1(km(ref(),p))} km</div>${mark?`<div class="meta">${mark}</div>`:''}</div>${scRing(p)}${starBtn(p)}</div>`}
 function renderPlaces(){const ae=document.activeElement;if(ae&&ae.id==='q'&&sel.tab==='places'&&ae._busy)return;
@@ -230,13 +234,14 @@ function readMoreUrl(p){const l=LINKS[p.id]||{};return l.w||l.wp||'https://www.g
 const gmapsUrl=p=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((p.n||'').replace(/ \(.*\)/,'')+' '+(CITY.name||''));
 const defDay=()=>{const d=planOpen!=null?planOpen:sel.day;return d!=null&&d<S.days?d:Math.max(0,S.plan.findIndex(x=>!(x.items||[]).length))};
 const dayOptions=(sel0)=>Array.from({length:S.days},(_,i)=>`<option value="${i}" ${i===sel0?'selected':''}>${t('Dag')} ${i+1} · ${WD[dOf(i).getDay()]} ${dOf(i).getDate()}/${dOf(i).getMonth()+1}</option>`).join('');
-function infoStats(p){return`<div class="istats"><span>${p.usd==null?'? kr.':p.usd?dkk(p.usd*pax())+' kr. '+forN():t('Gratis')}</span><span>⏱ ${dur(p.min)}</span><span>${km1(km(ref(),p))} km ${refIsGps()?t('fra mig'):t('fra hotel')}</span></div>`}
+function priceNote(p){const q=p.pr,chk=PRICES&&PRICES.checked;if(!p.usd)return'';if(!q)return`<p class="small mut">${t('Prisen er mit skøn og er ikke tjekket mod stedets egen side.')}</p>`;return`<p class="small mut">${q.status==='bekræftet'?t('Pris tjekket mod stedets egen side'):t('Pris delvist tjekket (se note)')} ${chk||''}. ${esc(q.note||'')} ${q.child?t('Børn {a}–{b} år: ca. {x} kr.',{a:q.child.fra,b:q.child.til,x:dkk(q.child.usd)}):''} ${q.fri!=null?t('Gratis til og med {n} år.',{n:q.fri}):''} <a target="_blank" rel="noopener" href="${q.src}">${t('Billetside')} ↗</a></p>`}
+function infoStats(p){return`<div class="istats"><span>${p.usd==null?'? kr.':p.usd?'ca. '+dkk(cost$(p))+' kr. '+forN():t('Gratis')}</span><span>⏱ ${dur(p.min)}</span><span>${km1(km(ref(),p))} km ${refIsGps()?t('fra mig'):t('fra hotel')}</span></div>`}
 function infoButtons(p,id){return`<div class="row g8 wrap" style="margin-top:10px">${online()?`<a class="btn" target="_blank" rel="noopener" data-more href="${readMoreUrl(p)}">${t('Læs mere')} ↗</a>`:''}<a class="btn" target="_blank" rel="noopener" href="${gmapsUrl(p)}">${t('Vis på Google Maps')} ↗</a></div>
  <div class="row g8" style="margin-top:8px"><select id="${id}" aria-label="${t('Vælg dag')}" style="flex:0 0 38%">${dayOptions(defDay())}</select><button class="btn pri" style="flex:1" data-a="addto" data-id="${p.id}" data-sel="${id}">＋ ${t('Tilføj til min plan')}</button></div>`}
 function placeSheet(p){const c=CATS[p.c],v=S.prio[p.id]||0;
  return`<div class="row sp"><div class="row"><div class="em" style="width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:23px;background:${c.c}">${c.e}</div><div><b style="font-size:17px">${esc(p.n)}</b><div class="small mut">${t(c.n)}</div></div></div><button class="ic" data-a="closesheet">✕</button></div>
  ${p.d?`<p style="line-height:1.45">${esc(shortDesc(p.d))}</p>`:''}${infoStats(p)}${infoButtons(p,'addDay')}${p.t?`<p class="small" style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 11px">💡 <b>${t('Tip')}:</b> ${esc(p.t)}</p>`:''}
- <h3>${t('Flere detaljer')}</h3><div class="stats"><div><b>${p.pop}/10</b><small>${t('Popularitet')}</small></div><div><b>${p.usd==null?'?':p.usd?dkk(p.usd*pax())+' kr':t('Gratis')}</b><small>${forN()}</small></div><div><b>${dur(p.min)}</b><small>${t('Tid')}</small></div><div><b>${km1(km(ref(),p))} km</b><small>${refIsGps()?t('fra mig'):t('fra hotel')}</small></div></div>
+ ${priceNote(p)}<h3>${t('Flere detaljer')}</h3><div class="stats"><div><b>${p.pop}/10</b><small>${t('Popularitet')}</small></div><div><b>${p.usd==null?'?':p.usd?'ca. '+dkk(cost$(p))+' kr':t('Gratis')}</b><small>${forN()}</small></div><div><b>${dur(p.min)}</b><small>${t('Tid')}</small></div><div><b>${km1(km(ref(),p))} km</b><small>${refIsGps()?t('fra mig'):t('fra hotel')}</small></div></div>
  <div class="meta" style="margin:0 0 8px">${(p.a||'').split('').map(x=>`<span class="badge">${t(WHO[x])}</span>`).join('')}${p.k?`<span class="badge">👶 ${p.k[0]}–${p.k[1]} ${t('år')}</span>`:''}</div>
  ${p.cl?`<p class="small" style="color:#b42318">⚠️ ${t('Lukket')} ${p.cl.map(i=>WDL[i]).join(' / ')}.</p>`:''}
  <label>${t('Prioritet')}</label><div class="seg"><button class="${v===-1?'on':''}" data-a="prio" data-id="${p.id}" data-v="-1">✕ ${t('Fravælg')}</button><button class="${v===0?'on':''}" data-a="prio" data-id="${p.id}" data-v="0">${t('Neutral')}</button><button class="${v===1?'on':''}" data-a="prio" data-id="${p.id}" data-v="1">👍</button><button class="${v===2?'on':''}" data-a="prio" data-id="${p.id}" data-v="2">⭐</button><button class="${v===3?'on':''}" data-a="prio" data-id="${p.id}" data-v="3">🔥</button></div>
@@ -276,7 +281,7 @@ function leg(a,b){
 function dayWin(d){let s=9*60,e=21*60;const tt=x=>{const a=(x||'').split(':');return a.length==2?(+a[0])*60+(+a[1]):null};if(d===0){const v=tt(S.fl.out.time);if(v!=null)s=Math.max(s,v+150)}if(d===S.days-1){const v=tt(S.fl.ret.time);if(v!=null)e=Math.min(e,v-240)}return{s,e}}
 const tf=()=>[1.15,1,.85][S.tempo-1];
 function timeline(list,start){let tm=start,pos=S.hotel,rows=[],cost=0,walk=0,act=0,trv=0;
- list.forEach(({p,o})=>{const l=leg(pos,p);tm=Math.ceil((tm+l.min)/5)*5;trv+=l.min;cost+=l.usd;if(l.m==='walk')walk+=l.km;const arr=tm;if(o.at)tm=Math.max(tm,hm(o.at));if(p.ev&&(p.c==='shows'||!o.at))tm=Math.max(tm,p.ev);const dm=Math.round((o.min||p.min)*(p.ev?1:tf())/5)*5;rows.push({p,o,l,from:pos,wait:rows.length?tm-arr:0,s:tm,e:tm+dm});tm+=dm;act+=dm;cost+=(p.usd||0)*pax();pos=p});return{rows,end:tm,cost,walk,act,trv}}
+ list.forEach(({p,o})=>{const l=leg(pos,p);tm=Math.ceil((tm+l.min)/5)*5;trv+=l.min;cost+=l.usd;if(l.m==='walk')walk+=l.km;const arr=tm;if(o.at)tm=Math.max(tm,hm(o.at));if(p.ev&&(p.c==='shows'||!o.at))tm=Math.max(tm,p.ev);const dm=Math.round((o.min||p.min)*(p.ev?1:tf())/5)*5;rows.push({p,o,l,from:pos,wait:rows.length?tm-arr:0,s:tm,e:tm+dm});tm+=dm;act+=dm;cost+=cost$(p);pos=p});return{rows,end:tm,cost,walk,act,trv}}
 function sched(d){const pl=S.plan[d]||{},ov=pl.ov||{},w=dayWin(d);const start=pl.start!=null?(d===0&&hm(S.fl.out.time)!=null?Math.max(w.s,pl.start):pl.start):w.s;
  return{...timeline(dayItems(d).map(p=>({p,o:ov[p.id]||{}})),start),win:w}}
 function generate(only){const nD=S.days,totalCap=[5,6,7][S.tempo-1];
@@ -288,15 +293,15 @@ function generate(only){const nD=S.days,totalCap=[5,6,7][S.tempo-1];
  avail=avail.filter(p=>!p.ns||S.prio[p.id]===3);
  let acts=avail.filter(p=>p.c!=='food'&&p.c!=='night'&&isMain(p)).sort((a,b)=>wt(b)-wt(a)),foods=avail.filter(p=>p.c==='food'&&isMain(p));const sides=avail.filter(p=>!isMain(p)&&p.c!=='food'&&p.c!=='night').sort((a,b)=>wt(b)-wt(a));const plan=[];const budU=S.budget/S.rate;
  for(let d=0;d<nD;d++){if(only!=null&&d!==only){plan.push(S.plan[d]);continue}const w=dayWin(d),cal=w.e-w.s,dow=dOf(d).getDay();const items=[];const noShow=d===0,ok=acts.filter(p=>!(p.cl||[]).includes(dow)&&!(noShow&&(p.ev||p.c==='shows')));if(!ok.length||cal<120){plan.push({items:[],auto:1});continue}
-  const meal=cal>=480?120:cal>=300?60:0;let used=0,cost=0;const add=p=>{items.push(p);acts=acts.filter(x=>x!==p);if(!p.ev)used+=p.min*tf()+15;cost+=(p.usd||0)*pax()};
+  const meal=cal>=480?120:cal>=300?60:0;let used=0,cost=0;const add=p=>{items.push(p);acts=acts.filter(x=>x!==p);if(!p.ev)used+=p.min*tf()+15;cost+=cost$(p)};
   add(ok.find(p=>!p.ev)||ok[0]);
   const cap=Math.max(1,totalCap-(meal>=120?2:meal>=60?1:0)-1);
   while(items.length<cap){const cen={la:items.reduce((a,p)=>a+p.la,0)/items.length,lo:items.reduce((a,p)=>a+p.lo,0)/items.length};let best=null,bs=1e9;
-   acts.forEach(p=>{if((p.cl||[]).includes(dow))return;if(noShow&&(p.ev||p.c==='shows'))return;if(p.ev){if(items.some(x=>x.ev)||cal<420)return}else if(used+p.min*tf()+15>cal-meal)return;const must=S.prio[p.id]===3;if(!must&&cost+(p.usd||0)*pax()>budU*1.3)return;const dk=km(cen,p);if(dk>4.5&&!must)return;const s=dk-wt(p)/60;if(s<bs){bs=s;best=p}});if(!best)break;add(best)}
+   acts.forEach(p=>{if((p.cl||[]).includes(dow))return;if(noShow&&(p.ev||p.c==='shows'))return;if(p.ev){if(items.some(x=>x.ev)||cal<420)return}else if(used+p.min*tf()+15>cal-meal)return;const must=S.prio[p.id]===3;if(!must&&cost+cost$(p)>budU*1.3)return;const dk=km(cen,p);if(dk>4.5&&!must)return;const s=dk-wt(p)/60;if(s<bs){bs=s;best=p}});if(!best)break;add(best)}
   const shw=items.find(x=>x.ev);let pos=S.hotel,left=items.filter(x=>x!==shw),ord=[];while(left.length){left.sort((a,b)=>km(pos,a)-km(pos,b));const n=left.shift();ord.push(n);pos=n}
   /* højst ét sidestop pr. dag: ligger højst 400 m fra en hovedaktivitet den dag, tager ca. 20 min */
   const ov={};if(ord.length&&used+35<=cal-meal){const sd=sides.find(p=>!(p.cl||[]).includes(dow)&&ord.some(x=>km(x,p)<=.4));if(sd){const k=ord.reduce((b,x,i)=>km(x,sd)<km(ord[b],sd)?i:b,0);ord.splice(k+1,0,sd);ov[sd.id]={min:20};sides.splice(sides.indexOf(sd),1)}}
-  if(meal>=60&&ord.length){const pick=(an,cst)=>{let b=null,bs=1e9;foods.forEach(f=>{if((f.cl||[]).includes(dow))return;if((f.usd||0)*pax()>cst*1.6&&S.prio[f.id]!==3)return;const s=km(an,f)-wt(f)/60;if(s<bs){bs=s;b=f}});if(b)foods=foods.filter(x=>x!==b);return b};
+  if(meal>=60&&ord.length){const pick=(an,cst)=>{let b=null,bs=1e9;foods.forEach(f=>{if((f.cl||[]).includes(dow))return;if(cost$(f)>cst*1.6&&S.prio[f.id]!==3)return;const s=km(an,f)-wt(f)/60;if(s<bs){bs=s;b=f}});if(b)foods=foods.filter(x=>x!==b);return b};
    const lunch=pick(ord[Math.floor((ord.length-1)/2)],budU/3);const dinner=meal>=120?pick(ord[ord.length-1],budU/2.5):null;if(lunch)ord.splice(Math.ceil(ord.length/2),0,lunch);if(dinner)ord.push(dinner)}
   if(shw)ord.push(shw);plan.push({items:ord.map(p=>p.id),auto:1,ov})}
  S.plan=plan;const placed=new Set(plan.flatMap(d=>d.items));const miss=only==null?P.filter(p=>S.prio[p.id]>=2&&!placed.has(p.id)&&!S.done[p.id]):[];save();
@@ -333,7 +338,7 @@ function renderDay(el,dI){const d=dOf(dI),sc=sched(dI),it=sc.rows,cu=dkk(sc.cost
  <div class="row g8 wrap" style="margin-bottom:8px"><button class="btn s" data-a="fitday">${t('Vis dagen på kortet')}</button><a class="btn s" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${S.hotel.la},${S.hotel.lo}&destination=${it[it.length-1].p.la},${it[it.length-1].p.lo}&waypoints=${it.slice(0,-1).slice(0,9).map(r=>r.p.la+','+r.p.lo).join('%7C')}&travelmode=walking">${t('Hele dagen i Google Maps')} ↗</a></div><div class="tl">`;
  it.forEach((r,i)=>{const p=r.p,c=CATS[p.c],ic=LEGI[r.l.m],shut=(p.cl||[]).includes(d.getDay());
   h+=`<div class="leg"><span>${ic} ${r.l.min} min · ${km1(r.l.km)} km</span><a target="_blank" rel="noopener" href="${mapsLink(r.from,p,MODEG[r.l.m])}">${t('Rute')} ↗</a></div>
-  <div class="stop"><div class="tm">${fm(r.s)}<small>${fm(r.e)}</small></div><div class="bd"><div class="pl" style="margin:0" data-a="open" data-id="${p.id}"><div class="em" style="background:${c.c}">${c.e}</div><div class="tx"><div class="nm">${i+1}. ${esc(p.n)}</div><div class="meta">${p.usd?`<span class="badge">${dkk(p.usd*pax())} kr.</span>`:p.usd===0?`<span class="badge free">${t('Gratis')}</span>`:`<span class="badge">${t('Pris ukendt')}</span>`}<span class="badge">⏱ ${dur(r.e-r.s)}</span>${shut?`<span class="badge cl">⚠️ ${t('Lukket {d}',{d:WDL[d.getDay()]})}</span>`:''}</div></div></div>
+  <div class="stop"><div class="tm">${fm(r.s)}<small>${fm(r.e)}</small></div><div class="bd"><div class="pl" style="margin:0" data-a="open" data-id="${p.id}"><div class="em" style="background:${c.c}">${c.e}</div><div class="tx"><div class="nm">${i+1}. ${esc(p.n)}</div><div class="meta">${p.usd?`<span class="badge">${'ca. '+dkk(cost$(p))} kr.</span>`:p.usd===0?`<span class="badge free">${t('Gratis')}</span>`:`<span class="badge">${t('Pris ukendt')}</span>`}<span class="badge">⏱ ${dur(r.e-r.s)}</span>${shut?`<span class="badge cl">⚠️ ${t('Lukket {d}',{d:WDL[d.getDay()]})}</span>`:''}</div></div></div>
   <div class="row g8 moves"><button class="ic" data-a="mv" data-i="${i}" data-dir="-1" aria-label="${t('Flyt op')}">▲</button><button class="ic" data-a="mv" data-i="${i}" data-dir="1" aria-label="${t('Flyt ned')}">▼</button><button class="ic" data-a="rm" data-i="${i}" aria-label="${t('Fjern stop')}">✕</button></div></div></div>`});
  el.innerHTML=h+`</div><div class="row g8 wrap" style="margin-top:6px"><button class="btn pri" data-a="addpick">＋ ${t('Tilføj sted')}</button><button class="btn" data-a="pclear" data-d="${dI}">${t('Ryd dagen')}</button></div>`}
 function addPickSheet(d){const used=new Set(S.plan.flatMap(x=>x.items));const l=P.filter(p=>S.prio[p.id]!==-1&&!used.has(p.id)&&!S.done[p.id]&&fits(p)).sort((a,b)=>wt(b)-wt(a)).slice(0,14);
